@@ -2,102 +2,142 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <title>EUROPA FRONT 1914 - 온라인 RTS</title>
+  <title>WORLD FRONT RTS - 세계 패권 전쟁</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-    body { background: #14171a; color: #e2e8f0; font-family: 'Malgun Gothic', sans-serif; overflow: hidden; }
+    body { background: #0c141c; color: #e2e8f0; font-family: 'Malgun Gothic', sans-serif; overflow: hidden; }
 
-    /* 서버 선택 로비 */
+    /* 서버 로비 */
     #lobby {
-      position: fixed; inset: 0; background: radial-gradient(circle at center, #232931 0%, #111417 100%);
+      position: fixed; inset: 0;
+      background: radial-gradient(circle at top, #1d2d3d 0%, #0b1117 100%);
       display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 100;
     }
     .lobby-box {
-      background: #1e242b; border: 1px solid #3c4652; border-radius: 10px;
-      padding: 28px; width: 520px; box-shadow: 0 12px 32px rgba(0,0,0,0.6);
+      background: rgba(20, 29, 39, 0.96); border: 1px solid #385068; border-radius: 12px;
+      padding: 28px; width: 560px; box-shadow: 0 16px 40px rgba(0,0,0,0.7);
     }
-    h1 { text-align: center; color: #f6b93b; margin-bottom: 6px; letter-spacing: 1px; }
+    h1 { text-align: center; color: #fbbf24; margin-bottom: 6px; letter-spacing: 1px; }
     .subtitle { text-align: center; font-size: 13px; color: #94a3b8; margin-bottom: 20px; }
     .form-row { display: flex; gap: 10px; margin-bottom: 16px; }
     input, select {
-      flex: 1; padding: 10px; background: #12161a; border: 1px solid #475569;
+      flex: 1; padding: 10px; background: #0d151e; border: 1px solid #475569;
       color: #fff; border-radius: 6px; font-size: 14px;
     }
     .server-list { display: flex; flex-direction: column; gap: 10px; }
     .server-item {
       display: flex; justify-content: space-between; align-items: center;
-      background: #272f38; padding: 14px 16px; border-radius: 6px; border: 1px solid #3b4450;
+      background: #1b2836; padding: 14px 16px; border-radius: 7px; border: 1px solid #2e4258;
     }
-    .server-item:hover { border-color: #f6b93b; }
+    .server-item:hover { border-color: #fbbf24; }
     .join-btn {
-      background: #e55039; color: #fff; border: none; padding: 8px 16px;
+      background: #dc2626; color: #fff; border: none; padding: 8px 16px;
       border-radius: 5px; font-weight: bold; cursor: pointer;
     }
-    .join-btn:hover { background: #eb2f06; }
+    .join-btn:hover { background: #ef4444; }
 
     /* 인게임 HUD */
     #hud { display: none; position: fixed; inset: 0; pointer-events: none; }
     #top-bar {
-      position: absolute; top: 0; left: 0; right: 0; height: 44px;
-      background: rgba(18, 22, 26, 0.9); border-bottom: 1px solid #334155;
-      display: flex; align-items: center; justify-content: space-between; padding: 0 20px;
+      position: absolute; top: 0; left: 0; right: 0; height: 46px;
+      background: rgba(11, 17, 23, 0.92); border-bottom: 1px solid #2c3e50;
+      display: flex; align-items: center; justify-content: space-between; padding: 0 18px;
       pointer-events: auto;
     }
-    #bottom-panel {
-      position: absolute; bottom: 16px; right: 16px;
-      background: rgba(18, 22, 26, 0.92); border: 1px solid #475569; border-radius: 8px;
-      padding: 12px; display: flex; gap: 10px; pointer-events: auto;
+    .panel {
+      background: rgba(13, 20, 28, 0.93); border: 1px solid #3b526b;
+      border-radius: 8px; padding: 10px; pointer-events: auto;
     }
+    #left-panel {
+      position: absolute; bottom: 14px; left: 14px; width: 320px;
+    }
+    .section-title { font-size: 12px; font-weight: bold; color: #fbbf24; margin-bottom: 6px; }
+    .btn-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 10px; }
     .cmd-btn {
-      width: 105px; padding: 10px 6px; background: #27303f; border: 1px solid #4b5563;
-      color: #f8fafc; border-radius: 6px; cursor: pointer; text-align: center; font-size: 12px;
+      padding: 7px 4px; background: #1c2a38; border: 1px solid #3c546e;
+      color: #f8fafc; border-radius: 5px; cursor: pointer; text-align: center; font-size: 11px;
     }
-    .cmd-btn:hover { background: #374151; border-color: #f6b93b; }
-    .cmd-btn span { display: block; color: #fbbf24; font-weight: bold; margin-top: 4px; }
-    #help-tip {
-      position: absolute; bottom: 16px; left: 16px; background: rgba(18, 22, 26, 0.8);
-      padding: 10px 14px; border-radius: 6px; font-size: 12px; color: #cbd5e1; line-height: 1.6;
+    .cmd-btn:hover { background: #273b4f; border-color: #fbbf24; }
+    .cmd-btn.active { background: #78350f; border-color: #fbbf24; }
+    .cmd-btn.done { opacity: 0.55; border-color: #22c55e; }
+    .cmd-btn span { display: block; color: #fbbf24; font-weight: bold; font-size: 10px; margin-top: 2px; }
+
+    #minimap-wrap {
+      position: absolute; bottom: 14px; right: 14px;
+      background: rgba(13, 20, 28, 0.95); border: 2px solid #476380;
+      border-radius: 8px; padding: 8px; pointer-events: auto;
     }
-    canvas { display: block; cursor: crosshair; }
+    #minimap-label { font-size: 11px; color: #93c5fd; margin-bottom: 4px; text-align: center; font-weight: bold; }
+    #minimap { display: block; background: #091521; border: 1px solid #2b4157; cursor: pointer; }
+
+    #tip-bar {
+      position: absolute; top: 54px; left: 18px;
+      background: rgba(13, 20, 28, 0.78); padding: 6px 12px; border-radius: 6px;
+      font-size: 11px; color: #cbd5e1;
+    }
+    canvas#gameCanvas { display: block; cursor: crosshair; }
   </style>
 </head>
 <body>
 
-  <!-- 1. 온라인 서버 선택 화면 -->
   <div id="lobby">
     <div class="lobby-box">
-      <h1>EUROPA FRONT 1914</h1>
-      <p class="subtitle">전장을 선택해 실시간 전투에 즉시 난입하세요</p>
+      <h1>WORLD FRONT RTS</h1>
+      <p class="subtitle">세계 전장 서버를 선택하고 연구·건물·병력으로 패권을 다투세요</p>
       <div class="form-row">
-        <input id="nickname" type="text" placeholder="사령관 닉네임 입력" maxlength="12" />
+        <input id="nickname" type="text" placeholder="사령관 닉네임" maxlength="12" />
         <select id="faction">
-          <option value="GER">🇩🇪 독일 제국 (청색)</option>
-          <option value="FRA">🇫🇷 프랑스 공화국 (적색)</option>
-          <option value="GBR">🇬🇧 대영 제국 (황색)</option>
+          <option value="GER">🇩🇪 독일 제국</option>
+          <option value="FRA">🇫🇷 프랑스 공화국</option>
+          <option value="GBR">🇬🇧 대영 제국</option>
+          <option value="RUS">🇷🇺 러시아 제국</option>
+          <option value="USA">🇺🇸 미합중국</option>
         </select>
       </div>
       <div class="server-list" id="server-list">서버 목록 불러오는 중...</div>
     </div>
   </div>
 
-  <!-- 2. 인게임 인터페이스 -->
   <div id="hud">
     <div id="top-bar">
-      <div id="room-title" style="font-weight:bold; color:#f6b93b;">전장 연결됨</div>
-      <div id="res-display" style="font-size:15px; font-weight:bold;">📦 보급품: 0 | 👥 접속 사령관: 1명</div>
+      <div id="room-title" style="font-weight:bold; color:#fbbf24; font-size:14px;">세계 전장</div>
+      <div id="res-display" style="font-size:13px; font-weight:bold;">📦 보급품: 0 | 🎖️ 선택 부대: 0</div>
     </div>
-    <div id="help-tip">
-      <b>[조작법]</b><br>
-      • <b>좌클릭 드래그:</b> 내 유닛 다중 선택<br>
-      • <b>우클릭 (땅):</b> 부대 이동<br>
-      • <b>우클릭 (노란 보급상자):</b> 일꾼 자원 채취<br>
-      • <b>우클릭 (적 유닛/기지):</b> 집중 공격<br>
-      • <b>WASD / 방향키:</b> 전장 카메라 이동
+
+    <div id="tip-bar">
+      좌클릭 드래그: 부대 선택 | 우클릭: 이동/자원채취/공격 | 건물 버튼 클릭 후 맵 좌클릭: 건설 | WASD/방향키: 시점 이동
     </div>
-    <div id="bottom-panel">
-      <button class="cmd-btn" onclick="train('WORKER')">🛠️ 공병 생산<span>보급 50</span></button>
-      <button class="cmd-btn" onclick="train('RIFLE')">🪖 소총수 생산<span>보급 80</span></button>
-      <button class="cmd-btn" onclick="train('TANK')">🛡️ 중전차 생산<span>보급 200</span></button>
+
+    <div id="left-panel" class="panel">
+      <div class="section-title">⚔️ 병력 생산</div>
+      <div class="btn-grid">
+        <button class="cmd-btn" onclick="train('WORKER')">공병<span>50</span></button>
+        <button class="cmd-btn" onclick="train('RIFLE')">소총수<span>80</span></button>
+        <button class="cmd-btn" onclick="train('GRENADIER')">척탄병<span>120</span></button>
+        <button class="cmd-btn" onclick="train('SNIPER')">저격수<span>150</span></button>
+        <button class="cmd-btn" onclick="train('TANK')">중전차<span>220</span></button>
+        <button class="cmd-btn" onclick="train('ARTILLERY')">야포<span>260</span></button>
+        <button class="cmd-btn" onclick="train('BOMBER')">폭격기<span>300</span></button>
+      </div>
+
+      <div class="section-title">🏗️ 기지 건물 건설 (클릭 후 맵 배치)</div>
+      <div class="btn-grid">
+        <button class="cmd-btn" id="btn-bld-BARRACKS" onclick="selectBuild('BARRACKS')">병영<span>140</span></button>
+        <button class="cmd-btn" id="btn-bld-FACTORY" onclick="selectBuild('FACTORY')">군수공장<span>220</span></button>
+        <button class="cmd-btn" id="btn-bld-AIRFIELD" onclick="selectBuild('AIRFIELD')">비행장<span>260</span></button>
+      </div>
+
+      <div class="section-title">🔬 무기·장비 연구 해금</div>
+      <div class="btn-grid">
+        <button class="cmd-btn" id="btn-tech-INF_GEAR" onclick="research('INF_GEAR')">보병 개량<span>180</span></button>
+        <button class="cmd-btn" id="btn-tech-ARMOR_AMMO" onclick="research('ARMOR_AMMO')">관통 포탄<span>240</span></button>
+        <button class="cmd-btn" id="btn-tech-AIR_TECH" onclick="research('AIR_TECH')">항공 해금<span>280</span></button>
+      </div>
+    </div>
+
+    <div id="minimap-wrap">
+      <div id="minimap-label">🗺️ 아군 전술 미니맵 (아군 전용)</div>
+      <canvas id="minimap" width="220" height="134"></canvas>
     </div>
   </div>
 
@@ -108,14 +148,38 @@
     const socket = io();
     const canvas = document.getElementById('gameCanvas');
     const ctx = canvas.getContext('2d');
+    const miniCanvas = document.getElementById('minimap');
+    const mctx = miniCanvas.getContext('2d');
+
+    const UNIT_RANGE_VIEW = {
+      WORKER: 36, RIFLE: 185, GRENADIER: 165, SNIPER: 330, TANK: 230, ARTILLERY: 430, BOMBER: 260
+    };
 
     let myId = null;
-    let mapW = 2400, mapH = 1600;
+    let mapW = 3600, mapH = 2200;
     let cam = { x: 0, y: 0 };
-    let gameState = { players: {}, units: {}, buildings: {}, resources: [], bullets: [] };
+    let gameState = { players: {}, units: {}, buildings: {}, resources: [], projectiles: [], explosions: [] };
     let selectedIds = new Set();
     let dragStart = null, dragEnd = null;
+    let pendingBuildType = null;
+    let cameraCentered = false;
     const keys = {};
+
+    // 대륙/육지 폴리곤 (월드 맵 시각 연출용)
+    const CONTINENTS = [
+      // 북아메리카
+      [[240, 260], [760, 220], [920, 520], [720, 880], [450, 790], [210, 520]],
+      // 남아메리카
+      [[680, 960], [980, 1080], [920, 1650], [730, 1980], [610, 1420]],
+      // 유럽
+      [[1480, 240], [1980, 220], [2060, 620], [1620, 660], [1420, 480]],
+      // 아프리카
+      [[1420, 740], [1960, 760], [2120, 1280], [1860, 1820], [1560, 1520], [1340, 1050]],
+      // 아시아
+      [[2080, 210], [3180, 240], [3340, 860], [2860, 1240], [2220, 1020], [2050, 640]],
+      // 오세아니아
+      [[2760, 1460], [3260, 1480], [3310, 1840], [2790, 1850]]
+    ];
 
     function resize() {
       canvas.width = window.innerWidth;
@@ -124,7 +188,6 @@
     window.addEventListener('resize', resize);
     resize();
 
-    // 로비: 서버 목록 주기적 갱신
     socket.emit('getRooms');
     setInterval(() => { if (!myId) socket.emit('getRooms'); }, 3000);
 
@@ -137,9 +200,9 @@
         div.innerHTML = `
           <div>
             <div style="font-weight:bold; font-size:14px;">${r.name}</div>
-            <div style="font-size:12px; color:#94a3b8; margin-top:3px;">현재 전투 중인 플레이어: ${r.count} / ${r.max}명</div>
+            <div style="font-size:12px; color:#94a3b8; margin-top:3px;">참전 인원: ${r.count} / ${r.max}명</div>
           </div>
-          <button class="join-btn" onclick="joinServer('${r.id}', '${r.name}')">전투 참전</button>
+          <button class="join-btn" onclick="joinServer('${r.id}', '${r.name}')">전장 입장</button>
         `;
         container.appendChild(div);
       });
@@ -153,7 +216,13 @@
     }
 
     socket.on('joinError', (msg) => alert(msg));
-    socket.on('notice', (msg) => alert(msg));
+    socket.on('notice', (msg) => {
+      const el = document.getElementById('tip-bar');
+      const prev = el.innerText;
+      el.innerText = '📢 ' + msg;
+      el.style.color = '#fde047';
+      setTimeout(() => { el.innerText = prev; el.style.color = '#cbd5e1'; }, 2800);
+    });
 
     socket.on('joined', (data) => {
       myId = data.playerId;
@@ -163,15 +232,22 @@
       document.getElementById('hud').style.display = 'block';
     });
 
-    let cameraCentered = false;
+    function updateTechButtons(me) {
+      if (!me || !me.techs) return;
+      for (const k of ['INF_GEAR', 'ARMOR_AMMO', 'AIR_TECH']) {
+        const btn = document.getElementById('btn-tech-' + k);
+        if (btn) btn.classList.toggle('done', !!me.techs[k]);
+      }
+    }
+
     socket.on('state', (state) => {
       gameState = state;
       const me = state.players[myId];
       if (me) {
+        updateTechButtons(me);
         document.getElementById('res-display').innerText =
-          `📦 보급품: ${me.supplies}  |  👥 접속 사령관: ${Object.keys(state.players).length}명`;
+          `🏴 ${me.factionName}  |  📦 보급품: ${me.supplies}  |  🎖️ 선택: ${selectedIds.size}기  |  👥 접속: ${Object.keys(state.players).length}명`;
       }
-      // 최초 입장 시 내 사령부로 카메라 이동
       if (!cameraCentered && myId) {
         const myHq = Object.values(state.buildings).find(b => b.ownerId === myId);
         if (myHq) {
@@ -186,7 +262,27 @@
       socket.emit('trainUnit', { type });
     }
 
-    // 마우스 입력 (좌클릭 드래그 선택 & 우클릭 명령)
+    function research(techKey) {
+      socket.emit('researchTech', { techKey });
+    }
+
+    function selectBuild(type) {
+      pendingBuildType = pendingBuildType === type ? null : type;
+      ['BARRACKS', 'FACTORY', 'AIRFIELD'].forEach(t => {
+        const btn = document.getElementById('btn-bld-' + t);
+        if (btn) btn.classList.toggle('active', pendingBuildType === t);
+      });
+    }
+
+    // 미니맵 클릭 시 카메라 이동 (아군/자원만 표시)
+    miniCanvas.addEventListener('mousedown', (e) => {
+      const rect = miniCanvas.getBoundingClientRect();
+      const mx = (e.clientX - rect.left) / miniCanvas.width;
+      const my = (e.clientY - rect.top) / miniCanvas.height;
+      cam.x = Math.max(0, Math.min(mapW - canvas.width, mx * mapW - canvas.width / 2));
+      cam.y = Math.max(0, Math.min(mapH - canvas.height, my * mapH - canvas.height / 2));
+    });
+
     canvas.addEventListener('contextmenu', e => e.preventDefault());
 
     canvas.addEventListener('mousedown', (e) => {
@@ -195,21 +291,25 @@
       const wy = e.clientY + cam.y;
 
       if (e.button === 0) {
+        if (pendingBuildType) {
+          socket.emit('buildStructure', { type: pendingBuildType, x: wx, y: wy });
+          selectBuild(pendingBuildType);
+          return;
+        }
         dragStart = { x: wx, y: wy };
         dragEnd = { x: wx, y: wy };
       } else if (e.button === 2 && selectedIds.size > 0) {
         const unitIds = Array.from(selectedIds);
 
-        // 1) 적 유닛/건물 우클릭 시 공격
         let targetEnemy = null;
         for (const id in gameState.units) {
           const u = gameState.units[id];
-          if (u.ownerId !== myId && Math.hypot(u.x - wx, u.y - wy) < 25) targetEnemy = u.id;
+          if (u.ownerId !== myId && Math.hypot(u.x - wx, u.y - wy) < 28) targetEnemy = u.id;
         }
         if (!targetEnemy) {
           for (const id in gameState.buildings) {
             const b = gameState.buildings[id];
-            if (b.ownerId !== myId && Math.hypot(b.x - wx, b.y - wy) < 45) targetEnemy = b.id;
+            if (b.ownerId !== myId && Math.hypot(b.x - wx, b.y - wy) < 52) targetEnemy = b.id;
           }
         }
         if (targetEnemy) {
@@ -217,14 +317,12 @@
           return;
         }
 
-        // 2) 보급품(자원) 우클릭 시 채취
-        const res = gameState.resources.find(r => Math.hypot(r.x - wx, r.y - wy) < 30);
+        const res = gameState.resources.find(r => Math.hypot(r.x - wx, r.y - wy) < 34);
         if (res) {
           socket.emit('cmdGather', { unitIds, resId: res.id });
           return;
         }
 
-        // 3) 맨땅 우클릭 시 이동
         socket.emit('cmdMove', { unitIds, x: wx, y: wy });
       }
     });
@@ -246,9 +344,8 @@
         for (const id in gameState.units) {
           const u = gameState.units[id];
           if (u.ownerId === myId) {
-            // 단순 클릭 또는 드래그 박스 내부 판정
-            const inBox = (x2 - x1 < 8 && y2 - y1 < 8)
-              ? Math.hypot(u.x - x1, u.y - y1) < 20
+            const inBox = (x2 - x1 < 10 && y2 - y1 < 10)
+              ? Math.hypot(u.x - x1, u.y - y1) < 24
               : (u.x >= x1 && u.x <= x2 && u.y >= y1 && u.y <= y2);
             if (inBox) selectedIds.add(id);
           }
@@ -260,112 +357,288 @@
     window.addEventListener('keydown', e => keys[e.key.toLowerCase()] = true);
     window.addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
 
-    // 60FPS 렌더링 루프
+    function drawWorldMap() {
+      // 대양 배경
+      ctx.fillStyle = '#0f2942';
+      ctx.fillRect(0, 0, mapW, mapH);
+
+      // 위경도 그리드
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.14)';
+      ctx.lineWidth = 1;
+      for (let x = 0; x <= mapW; x += 200) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, mapH); ctx.stroke();
+      }
+      for (let y = 0; y <= mapH; y += 200) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(mapW, y); ctx.stroke();
+      }
+
+      // 대륙 육지 렌더링
+      CONTINENTS.forEach(poly => {
+        ctx.beginPath();
+        poly.forEach(([px, py], idx) => {
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fillStyle = '#2d4a36';
+        ctx.fill();
+        ctx.strokeStyle = '#5c8a66';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      });
+    }
+
+    function drawBuilding(b) {
+      const owner = gameState.players[b.ownerId];
+      const color = owner ? owner.color : '#64748b';
+      const isHq = b.type === 'HQ';
+      const w = isHq ? 84 : 62;
+      const h = isHq ? 68 : 52;
+
+      ctx.save();
+      ctx.translate(b.x, b.y);
+
+      // 그림자
+      ctx.fillStyle = 'rgba(0,0,0,0.45)';
+      ctx.fillRect(-w / 2 + 5, -h / 2 + 6, w, h);
+
+      // 본체 외벽
+      ctx.fillStyle = '#334155';
+      ctx.fillRect(-w / 2, -h / 2, w, h);
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(-w / 2, -h / 2, w, h);
+
+      // 지붕 및 건물 디테일
+      ctx.fillStyle = color;
+      ctx.fillRect(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16);
+
+      if (b.type === 'HQ') {
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-14, -14, 28, 28);
+        ctx.fillStyle = '#fbbf24';
+        ctx.beginPath(); ctx.arc(0, 0, 7, 0, Math.PI * 2); ctx.fill();
+      } else if (b.type === 'BARRACKS') {
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-14, -10, 28, 20);
+      } else if (b.type === 'FACTORY') {
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-18, -12, 10, 24);
+        ctx.fillRect(8, -12, 10, 24);
+      } else if (b.type === 'AIRFIELD') {
+        ctx.strokeStyle = '#f8fafc';
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath(); ctx.moveTo(-20, 0); ctx.lineTo(20, 0); ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      const labelMap = { HQ: '사령부', BARRACKS: '병영', FACTORY: '군수공장', AIRFIELD: '비행장' };
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 11px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`${owner ? owner.nickname : '적'} · ${labelMap[b.type]}`, 0, -h / 2 - 10);
+
+      // 체력바
+      ctx.fillStyle = '#450a0a';
+      ctx.fillRect(-w / 2, h / 2 + 5, w, 5);
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(-w / 2, h / 2 + 5, w * Math.max(0, b.hp / b.maxHp), 5);
+
+      ctx.restore();
+    }
+
+    function drawUnit(u) {
+      const owner = gameState.players[u.ownerId];
+      const color = owner ? owner.color : '#94a3b8';
+      const isSelected = selectedIds.has(u.id);
+      const kick = (u.recoil || 0) * 6;
+
+      // 선택 시 공격 사거리 원 표시
+      if (isSelected) {
+        const rng = UNIT_RANGE_VIEW[u.type] || 120;
+        ctx.beginPath();
+        ctx.arc(u.x, u.y, rng, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.35)';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(u.x, u.y, 18, 0, Math.PI * 2);
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      ctx.save();
+      ctx.translate(u.x, u.y);
+      ctx.rotate(u.angle || 0);
+
+      // 그림자
+      ctx.fillStyle = 'rgba(0,0,0,0.35)';
+      ctx.beginPath(); ctx.arc(3, 4, 12, 0, Math.PI * 2); ctx.fill();
+
+      if (u.type === 'TANK' || u.type === 'ARTILLERY') {
+        const isArt = u.type === 'ARTILLERY';
+        // 궤도
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-15, -13, 30, 5);
+        ctx.fillRect(-15, 8, 30, 5);
+        // 차체
+        ctx.fillStyle = color;
+        ctx.fillRect(-13, -8, 26, 16);
+        // 포신 (공격 시 반동)
+        ctx.fillStyle = '#cbd5e1';
+        const barrelLen = isArt ? 24 : 18;
+        ctx.fillRect(2 - kick, isArt ? -3.5 : -2.5, barrelLen, isArt ? 7 : 5);
+      } else if (u.type === 'BOMBER') {
+        // 주익
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-6, -20, 12, 40);
+        // 동체
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.ellipse(0, 0, 18, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        // 보병 / 공병 / 척탄병 / 저격수 몸체 및 무기
+        ctx.fillStyle = color;
+        ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5; ctx.stroke();
+
+        ctx.strokeStyle = u.type === 'SNIPER' ? '#f8fafc' : '#e2e8f0';
+        ctx.lineWidth = u.type === 'SNIPER' ? 2.5 : 2;
+        ctx.beginPath();
+        ctx.moveTo(4 - kick, 3);
+        ctx.lineTo((u.type === 'SNIPER' ? 18 : 13) - kick, 3);
+        ctx.stroke();
+
+        // 머리
+        ctx.fillStyle = '#fde68a';
+        ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      ctx.restore();
+
+      // 체력바
+      ctx.fillStyle = '#22c55e';
+      ctx.fillRect(u.x - 12, u.y - 20, 24 * Math.max(0, u.hp / u.maxHp), 3);
+    }
+
+    function drawMinimap() {
+      mctx.clearRect(0, 0, miniCanvas.width, miniCanvas.height);
+      mctx.fillStyle = '#0b1c2c';
+      mctx.fillRect(0, 0, miniCanvas.width, miniCanvas.height);
+
+      const sx = miniCanvas.width / mapW;
+      const sy = miniCanvas.height / mapH;
+
+      // 미니맵 대륙 윤곽
+      mctx.fillStyle = '#1e3a29';
+      CONTINENTS.forEach(poly => {
+        mctx.beginPath();
+        poly.forEach(([px, py], idx) => {
+          if (idx === 0) mctx.moveTo(px * sx, py * sy);
+          else mctx.lineTo(px * sx, py * sy);
+        });
+        mctx.closePath();
+        mctx.fill();
+      });
+
+      // 보급 자원
+      mctx.fillStyle = '#facc15';
+      gameState.resources.forEach(r => {
+        if (r.amount > 0) mctx.fillRect(r.x * sx - 1.5, r.y * sy - 1.5, 3, 3);
+      });
+
+      // 아군 건물만 표시
+      for (const id in gameState.buildings) {
+        const b = gameState.buildings[id];
+        if (b.ownerId === myId) {
+          mctx.fillStyle = '#38bdf8';
+          mctx.fillRect(b.x * sx - 3, b.y * sy - 3, 6, 6);
+        }
+      }
+
+      // 아군 유닛만 표시
+      for (const id in gameState.units) {
+        const u = gameState.units[id];
+        if (u.ownerId === myId) {
+          mctx.fillStyle = '#4ade80';
+          mctx.beginPath();
+          mctx.arc(u.x * sx, u.y * sy, 2.2, 0, Math.PI * 2);
+          mctx.fill();
+        }
+      }
+
+      // 현재 카메라 뷰포트 박스
+      mctx.strokeStyle = '#f8fafc';
+      mctx.lineWidth = 1;
+      mctx.strokeRect(cam.x * sx, cam.y * sy, canvas.width * sx, canvas.height * sy);
+    }
+
     function render() {
-      const camSpeed = 12;
+      const camSpeed = 16;
       if (keys['w'] || keys['arrowup']) cam.y = Math.max(0, cam.y - camSpeed);
       if (keys['s'] || keys['arrowdown']) cam.y = Math.min(mapH - canvas.height, cam.y + camSpeed);
       if (keys['a'] || keys['arrowleft']) cam.x = Math.max(0, cam.x - camSpeed);
       if (keys['d'] || keys['arrowright']) cam.x = Math.min(mapW - canvas.width, cam.x + camSpeed);
 
-      ctx.fillStyle = '#2d3436';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
-
       ctx.save();
       ctx.translate(-cam.x, -cam.y);
 
-      // 유럽 전장 격자 그리드
-      ctx.strokeStyle = '#353b48';
-      ctx.lineWidth = 1;
-      for (let x = 0; x <= mapW; x += 100) {
-        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, mapH); ctx.stroke();
-      }
-      for (let y = 0; y <= mapH; y += 100) {
-        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(mapW, y); ctx.stroke();
-      }
+      drawWorldMap();
 
-      // 1. 보급품(자원 노드) 그리기
+      // 보급품 노드
       gameState.resources.forEach(r => {
         if (r.amount <= 0) return;
-        ctx.fillStyle = '#f1c40f';
-        ctx.fillRect(r.x - 16, r.y - 16, 32, 32);
-        ctx.strokeStyle = '#b7950b';
-        ctx.strokeRect(r.x - 16, r.y - 16, 32, 32);
+        ctx.fillStyle = '#eab308';
+        ctx.fillRect(r.x - 15, r.y - 15, 30, 30);
+        ctx.strokeStyle = '#fef08a';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(r.x - 15, r.y - 15, 30, 30);
         ctx.fillStyle = '#fff';
-        ctx.font = '11px sans-serif';
+        ctx.font = '10px sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`보급 ${r.amount}`, r.x, r.y - 22);
+        ctx.fillText(`${r.amount}`, r.x, r.y - 20);
       });
 
-      // 2. 건물 (사령부) 그리기
+      // 건물 렌더링
       for (const id in gameState.buildings) {
-        const b = gameState.buildings[id];
-        const owner = gameState.players[b.ownerId];
-        ctx.fillStyle = owner ? owner.color : '#888';
-        ctx.fillRect(b.x - 36, b.y - 36, 72, 72);
-        ctx.strokeStyle = '#fff';
-        ctx.lineWidth = 2;
-        ctx.strokeRect(b.x - 36, b.y - 36, 72, 72);
-
-        // 사령관 닉네임 및 체력바
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 12px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.fillText(`${owner ? owner.nickname : '적군'} 사령부`, b.x, b.y - 46);
-        ctx.fillStyle = '#e74c3c';
-        ctx.fillRect(b.x - 35, b.y + 42, 70, 6);
-        ctx.fillStyle = '#2ecc71';
-        ctx.fillRect(b.x - 35, b.y + 42, 70 * (b.hp / b.maxHp), 6);
+        drawBuilding(gameState.buildings[id]);
       }
 
-      // 3. 유닛 그리기
+      // 지상 유닛 렌더링
       for (const id in gameState.units) {
         const u = gameState.units[id];
-        const owner = gameState.players[u.ownerId];
-        const radius = u.type === 'TANK' ? 18 : (u.type === 'WORKER' ? 10 : 12);
-
-        // 선택 링 표시
-        if (selectedIds.has(id)) {
-          ctx.beginPath();
-          ctx.arc(u.x, u.y, radius + 5, 0, Math.PI * 2);
-          ctx.strokeStyle = '#2ecc71';
-          ctx.lineWidth = 2;
-          ctx.stroke();
-        }
-
-        ctx.beginPath();
-        ctx.arc(u.x, u.y, radius, 0, Math.PI * 2);
-        ctx.fillStyle = owner ? owner.color : '#ccc';
-        ctx.fill();
-        ctx.strokeStyle = '#111';
-        ctx.lineWidth = 1.5;
-        ctx.stroke();
-
-        // 병과 표기 (공/소/전)
-        ctx.fillStyle = '#fff';
-        ctx.font = 'bold 10px sans-serif';
-        ctx.textAlign = 'center';
-        const label = u.type === 'WORKER' ? '공' : (u.type === 'TANK' ? '전' : '소');
-        ctx.fillText(label, u.x, u.y + 3);
-
-        // 체력바
-        ctx.fillStyle = '#2ecc71';
-        ctx.fillRect(u.x - 12, u.y - radius - 8, 24 * (u.hp / u.maxHp), 3);
+        if (u.type !== 'BOMBER') drawUnit(u);
       }
 
-      // 4. 사격 궤적(총알/포탄) 이펙트
-      gameState.bullets.forEach(bl => {
+      // 투사체 렌더링
+      (gameState.projectiles || []).forEach(p => {
         ctx.beginPath();
-        ctx.moveTo(bl.x1, bl.y1);
-        ctx.lineTo(bl.x2, bl.y2);
-        ctx.strokeStyle = bl.type === 'TANK' ? '#ff7675' : '#ffeaa7';
-        ctx.lineWidth = bl.type === 'TANK' ? 3 : 1.5;
-        ctx.stroke();
+        ctx.arc(p.x, p.y, p.splash > 0 ? 5 : 3, 0, Math.PI * 2);
+        ctx.fillStyle = p.color || '#fde047';
+        ctx.fill();
       });
 
-      // 5. 마우스 드래그 박스
+      // 폭발 이펙트 렌더링
+      (gameState.explosions || []).forEach(ex => {
+        ctx.beginPath();
+        ctx.arc(ex.x, ex.y, Math.min(45, ex.radius * 0.55), 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.55)';
+        ctx.fill();
+      });
+
+      // 공중 유닛 (폭격기) 최상단 렌더링
+      for (const id in gameState.units) {
+        const u = gameState.units[id];
+        if (u.type === 'BOMBER') drawUnit(u);
+      }
+
+      // 드래그 선택 박스
       if (dragStart && dragEnd) {
-        ctx.strokeStyle = '#2ecc71';
+        ctx.strokeStyle = '#22c55e';
         ctx.lineWidth = 1.5;
         ctx.strokeRect(
           Math.min(dragStart.x, dragEnd.x),
@@ -376,6 +649,8 @@
       }
 
       ctx.restore();
+
+      if (myId) drawMinimap();
       requestAnimationFrame(render);
     }
     render();
