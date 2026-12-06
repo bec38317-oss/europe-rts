@@ -364,18 +364,44 @@
       }).join('');
     }
 
-    function renderRightPanel() {
+let lastPanelSignature = '';
+
+    function getPanelSignature(bld) {
+      const hasWorker = hasWorkerSelected();
+      const qSig = bld && Array.isArray(bld.queue)
+        ? bld.queue.map(q => `${q.kind}:${q.key}`).join('|')
+        : '';
+      const me = gameState.players[myId];
+      const techSig = me && me.techs ? JSON.stringify(me.techs) : '';
+      return `${hasWorker}|${pendingBuildType || ''}|${selectedBuildingId || ''}|${bld ? bld.built : ''}|${qSig}|${techSig}`;
+    }
+
+    function updateQueueTimerOnly(bld) {
+      const timerEl = document.getElementById('queue-remain-sec');
+      if (!timerEl || !bld || !Array.isArray(bld.queue) || bld.queue.length === 0) return;
+      timerEl.innerText = `${Math.max(0, bld.queue[0].remainSec).toFixed(1)}초`;
+    }
+
+    function renderRightPanel(force = false) {
       const titleEl = document.getElementById('rpanel-title');
       const queueEl = document.getElementById('rpanel-queue');
       const bodyEl = document.getElementById('rpanel-body');
       const me = gameState.players[myId];
       const techs = (me && me.techs) || { GUN: 0, TANK: 0, RANGE: 0, DMG: 0, ARMOR: 0 };
+      const bld = selectedBuildingId ? gameState.buildings[selectedBuildingId] : null;
+
+      const sig = getPanelSignature(bld);
+      if (!force && sig === lastPanelSignature) {
+        updateQueueTimerOnly(bld);
+        return;
+      }
+      lastPanelSignature = sig;
 
       if (hasWorkerSelected()) {
         titleEl.innerText = '🛠️ 공병 건설 메뉴 — 건설할 건물을 고른 뒤 육지에 클릭하세요';
         queueEl.style.display = 'none';
         bodyEl.innerHTML = `<div class="grid-3">` + Object.entries(BLD_BUILD_UI).map(([k, info]) => `
-          <button class="card-btn ${pendingBuildType === k ? 'armed' : ''}" onclick="armBuild('${k}')">
+          <button type="button" class="card-btn ${pendingBuildType === k ? 'armed' : ''}" onclick="armBuild('${k}')">
             ${info.name}
             <span class="meta">건설 ${info.sec.toFixed(1)}초</span>
             <span class="cost">보급 ${info.sup} · 강철 ${info.steel}</span>
@@ -384,7 +410,6 @@
         return;
       }
 
-      const bld = selectedBuildingId ? gameState.buildings[selectedBuildingId] : null;
       if (bld && bld.ownerId === myId) {
         if (!bld.built) {
           titleEl.innerText = `🏗️ ${BLD_NAME_KO[bld.type] || bld.type} 공사 중 (${Math.round((bld.buildProgress || 0) * 100)}%)`;
@@ -398,7 +423,7 @@
           queueEl.style.display = 'block';
           const cur = bld.queue[0];
           const names = bld.queue.map(q => q.name).join(' → ');
-          queueEl.innerText = `⏳ 예약 ${qLen}/${MAX_QUEUE} | 진행: ${cur.name} (${cur.remainSec.toFixed(1)}초)<br><span style="color:#cbd5e1;font-size:10px;">대기열: ${names}</span>`;
+          queueEl.innerHTML = `⏳ 예약 ${qLen}/${MAX_QUEUE} | 진행: ${cur.name} (<span id="queue-remain-sec">${Math.max(0, cur.remainSec).toFixed(1)}초</span>)<br><span style="color:#cbd5e1;font-size:10px;">대기열: ${names}</span>`;
         } else {
           queueEl.style.display = 'none';
         }
@@ -413,7 +438,7 @@
             const cSteel = Math.round(info.steel * (1 + effLv * 0.65));
             const sec = (info.sec + effLv * 1.2).toFixed(1);
             return `
-              <button class="card-btn" onclick="queueResearch('${bld.id}', '${k}')">
+              <button type="button" class="card-btn" onclick="queueResearch('${bld.id}', '${k}')">
                 ${info.name} <span style="color:#4ade80;">[Lv.${effLv}/5]</span>
                 <span class="meta">${effLv >= 5 ? '최대 단계' : `연구시간 ${sec}초`}</span>
                 <span class="cost">${effLv >= 5 ? 'MAX' : `보급 ${cSup} · 강철 ${cSteel}`}</span>
@@ -429,7 +454,7 @@
           bodyEl.innerHTML = `<div class="grid-3">` + prodList.map(uKey => {
             const uInfo = UNIT_UI[uKey];
             return `
-              <button class="card-btn" onclick="queueTrain('${bld.id}', '${uKey}')">
+              <button type="button" class="card-btn" onclick="queueTrain('${bld.id}', '${uKey}')">
                 ${uInfo.name} <span style="color:#38bdf8;">(${uInfo.pop}인구)</span>
                 <span class="meta">${uInfo.kind} · ${uInfo.sec.toFixed(1)}초</span>
                 <span class="cost">보급 ${uInfo.sup} · 강철 ${uInfo.steel}</span>
@@ -469,7 +494,28 @@
 
     function armBuild(type) {
       pendingBuildType = pendingBuildType === type ? null : type;
-      renderRightPanel();
+      renderRightPanel(true);
+    }
+
+    function queueTrain(buildingId, unitType) {
+      const me = gameState.players[myId];
+      const bld = gameState.buildings[buildingId];
+      const uInfo = UNIT_UI[unitType];
+      if (me && bld && bld.built && uInfo) {
+        bld.queue = bld.queue || [];
+        if (bld.queue.length < MAX_QUEUE && me.supplies >= uInfo.sup && me.steel >= uInfo.steel) {
+          bld.queue.push({
+            kind: 'UNIT',
+            key: unitType,
+            name: uInfo.name,
+            pop: uInfo.pop,
+            totalSec: uInfo.sec,
+            remainSec: uInfo.sec
+          });
+          renderRightPanel(true);
+        }
+      }
+      socket.emit('queueTrain', { buildingId, unitType });
     }
 
     function queueTrain(buildingId, unitType) {
