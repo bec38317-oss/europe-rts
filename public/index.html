@@ -56,7 +56,6 @@
       white-space: nowrap;
     }
 
-    /* 좌측 하단: 아군 전용 미니맵 */
     #minimap-wrap {
       position: absolute; bottom: 14px; left: 14px;
       background: rgba(9, 16, 28, 0.95); border: 2px solid #3b82f6;
@@ -65,7 +64,6 @@
     #minimap-title { font-size: 11px; color: #93c5fd; font-weight: bold; text-align: center; margin-bottom: 5px; }
     #minimap { display: block; background: #05111e; border: 1px solid #1e3a5f; border-radius: 4px; cursor: pointer; }
 
-    /* 중앙 아래 영역: 예약 큐(위쪽) + 선택 유닛 카드(아래쪽, 그림/사진 포함) */
     #center-bottom-stack {
       position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
       display: flex; flex-direction: column; align-items: center; gap: 6px;
@@ -99,15 +97,12 @@
     }
     .sel-chip b { color: #fbbf24; }
 
-    /* 우측 하단: 명령 단축키(A/S/H/M/B) + 건물 건설 / 생산 / 연구 */
     #right-panel {
       position: absolute; bottom: 14px; right: 14px; width: 445px;
       background: rgba(9, 16, 28, 0.96); border: 1px solid #334155;
       border-radius: 10px; padding: 11px; pointer-events: auto; backdrop-filter: blur(8px);
     }
-    .cmd-bar {
-      display: flex; gap: 5px; margin-bottom: 8px;
-    }
+    .cmd-bar { display: flex; gap: 5px; margin-bottom: 8px; }
     .cmd-btn {
       flex: 1; background: #18263d; border: 1px solid #334155; color: #f8fafc;
       border-radius: 6px; padding: 5px 4px; font-size: 11px; font-weight: bold; cursor: pointer;
@@ -175,7 +170,7 @@
     </div>
 
     <div id="notice-banner">
-      A: 공격(좌클릭 이동/적 지정) | S: 정지 | H: 홀드 | M: 이동 | B: 공병 건물목록 | 수송기 선택 후 우클릭: 이동 후 하차
+      A: 공격 | S: 정지 | H: 홀드 | M: 이동 | B: 공병 건물목록 | 화면 끝 마우스·화살표키: 시점 이동
     </div>
 
     <div id="minimap-wrap">
@@ -219,6 +214,9 @@
 
     const MAX_SELECT = 10;
     const MAX_QUEUE = 5;
+    const EDGE_MARGIN = 26;
+    const EDGE_SCROLL_SPEED = 20;
+    const ARROW_SCROLL_SPEED = 22;
 
     const WORLD_LANDMASSES = [
       [
@@ -280,21 +278,21 @@
     ];
 
     const UNIT_UI = {
-      WORKER:       { name: '공병',       kind: '공병', pop: 1, sec: 12.0, sup: 50,  steel: 0,   reqTech: null,             icon: '🔧' },
-      RIFLE:        { name: '보병',       kind: '보병', pop: 1, sec: 30.0, sup: 80,  steel: 10,  reqTech: null,             icon: '🪖' },
-      MEDIC:        { name: '야전의무병', kind: '의무', pop: 1, sec: 32.0, sup: 110, steel: 15,  reqTech: null,             icon: '✚' },
-      GRENADIER:    { name: '척탄병',     kind: '보병', pop: 2, sec: 34.0, sup: 120, steel: 25,  reqTech: null,             icon: '💣' },
-      SNIPER:       { name: '저격수',     kind: '저격', pop: 2, sec: 36.0, sup: 150, steel: 30,  reqTech: 'SNIPER_OPS',     icon: '🎯' },
-      COMMANDO:     { name: '특공대',     kind: '특수', pop: 2, sec: 36.0, sup: 170, steel: 40,  reqTech: 'SPEC_OPS',       icon: '🗡️' },
-      FLAMER:       { name: '화염방사병', kind: '특수', pop: 2, sec: 35.0, sup: 155, steel: 45,  reqTech: 'INCENDIARY',     icon: '🔥' },
-      MORTAR:       { name: '박격포병',   kind: '포병', pop: 2, sec: 38.0, sup: 185, steel: 55,  reqTech: 'ARTILLERY_DOC',  icon: '🧨' },
-      MG:           { name: '중기관총병', kind: '화력', pop: 2, sec: 35.0, sup: 165, steel: 50,  reqTech: 'SPEC_OPS',       icon: '🔫' },
-      ARMOURED_CAR: { name: '장갑차',     kind: '기갑', pop: 3, sec: 35.0, sup: 160, steel: 60,  reqTech: null,             icon: '🚙' },
-      AA_TRUCK:     { name: '자주대공포', kind: '대공', pop: 3, sec: 38.0, sup: 190, steel: 80,  reqTech: 'AIR_DEFENSE',    icon: '📡' },
-      TANK:         { name: '주력전차',   kind: '기갑', pop: 4, sec: 42.0, sup: 220, steel: 95,  reqTech: 'MBT_ARMOR',      icon: '🛡️' },
-      ARTILLERY:    { name: '자주포',     kind: '포병', pop: 4, sec: 45.0, sup: 260, steel: 125, reqTech: 'ARTILLERY_DOC',  icon: '💥' },
-      BOMBER:       { name: '전략폭격기', kind: '공중', pop: 5, sec: 48.0, sup: 300, steel: 150, reqTech: 'HEAVY_AVIATION', icon: '✈️' },
-      TRANSPORT:    { name: '군용수송기', kind: '수송', pop: 3, sec: 36.0, sup: 180, steel: 70,  reqTech: 'HEAVY_AVIATION', icon: '🚁' }
+      WORKER:       { name: '공병',       kind: '공병', pop: 1, sec: 12.0, sup: 50,  steel: 0,   radius: 12, reqTech: null,             icon: '🔧' },
+      RIFLE:        { name: '보병',       kind: '보병', pop: 1, sec: 30.0, sup: 80,  steel: 10,  radius: 12, reqTech: null,             icon: '🪖' },
+      MEDIC:        { name: '야전의무병', kind: '의무', pop: 1, sec: 32.0, sup: 110, steel: 15,  radius: 12, reqTech: null,             icon: '✚' },
+      GRENADIER:    { name: '척탄병',     kind: '보병', pop: 2, sec: 34.0, sup: 120, steel: 25,  radius: 13, reqTech: null,             icon: '💣' },
+      SNIPER:       { name: '저격수',     kind: '저격', pop: 2, sec: 36.0, sup: 150, steel: 30,  radius: 12, reqTech: 'SNIPER_OPS',     icon: '🎯' },
+      COMMANDO:     { name: '특공대',     kind: '특수', pop: 2, sec: 36.0, sup: 170, steel: 40,  radius: 13, reqTech: 'SPEC_OPS',       icon: '🗡️' },
+      FLAMER:       { name: '화염방사병', kind: '특수', pop: 2, sec: 35.0, sup: 155, steel: 45,  radius: 13, reqTech: 'INCENDIARY',     icon: '🔥' },
+      MORTAR:       { name: '박격포병',   kind: '포병', pop: 2, sec: 38.0, sup: 185, steel: 55,  radius: 13, reqTech: 'ARTILLERY_DOC',  icon: '🧨' },
+      MG:           { name: '중기관총병', kind: '화력', pop: 2, sec: 35.0, sup: 165, steel: 50,  radius: 13, reqTech: 'SPEC_OPS',       icon: '🔫' },
+      ARMOURED_CAR: { name: '장갑차',     kind: '기갑', pop: 3, sec: 35.0, sup: 160, steel: 60,  radius: 15, reqTech: null,             icon: '🚙' },
+      AA_TRUCK:     { name: '자주대공포', kind: '대공', pop: 3, sec: 38.0, sup: 190, steel: 80,  radius: 15, reqTech: 'AIR_DEFENSE',    icon: '📡' },
+      TANK:         { name: '주력전차',   kind: '기갑', pop: 4, sec: 42.0, sup: 220, steel: 95,  radius: 17, reqTech: 'MBT_ARMOR',      icon: '🛡️' },
+      ARTILLERY:    { name: '자주포',     kind: '포병', pop: 4, sec: 45.0, sup: 260, steel: 125, radius: 17, reqTech: 'ARTILLERY_DOC',  icon: '💥' },
+      BOMBER:       { name: '전략폭격기', kind: '공중', pop: 5, sec: 48.0, sup: 300, steel: 150, radius: 18, reqTech: 'HEAVY_AVIATION', icon: '✈️' },
+      TRANSPORT:    { name: '군용수송기', kind: '수송', pop: 3, sec: 36.0, sup: 180, steel: 70,  radius: 18, reqTech: 'HEAVY_AVIATION', icon: '🚁' }
     };
 
     const BLD_BUILD_UI = {
@@ -336,12 +334,13 @@
     let myId = null;
     let mapW = 5600, mapH = 3400;
     let cam = { x: 2200, y: 500 };
+    let mouseScreen = { x: null, y: null, inside: false };
     let gameState = { players: {}, units: {}, buildings: {}, resources: [], projectiles: [], particles: [], shockwaves: [] };
     let selectedIds = new Set();
     let selectedBuildingId = null;
     let pendingBuildType = null;
     let buildMenuOpen = false;
-    let targetActionMode = null; // null | 'ATTACK' | 'MOVE'
+    let targetActionMode = null;
     let hoverWorld = { x: 0, y: 0 };
     let dragStart = null, dragEnd = null;
     let cameraCentered = false;
@@ -429,12 +428,13 @@
       for (const bid in gameState.buildings) {
         const b = gameState.buildings[bid];
         const bSize = (BLD_BUILD_UI[b.type] && BLD_BUILD_UI[b.type].size) || (b.type === 'HQ' ? 48 : 36);
-        if (Math.hypot(b.x - x, b.y - y) < size + bSize + 18) return false;
+        if (Math.hypot(b.x - x, b.y - y) < size + bSize + 20) return false;
       }
       for (const uid in gameState.units) {
         const u = gameState.units[uid];
         const isAir = u.type === 'BOMBER' || u.type === 'TRANSPORT';
-        if (!isAir && Math.hypot(u.x - x, u.y - y) < size + 16) return false;
+        const uRad = UNIT_UI[u.type]?.radius || 14;
+        if (!isAir && Math.hypot(u.x - x, u.y - y) < size + uRad + 12) return false;
       }
       for (const r of gameState.resources) {
         if (r.amount > 0 && Math.hypot(r.x - x, r.y - y) < size + 24) return false;
@@ -485,7 +485,6 @@
       renderRightPanel(true);
     }
 
-    // 중앙 아래 예약 큐 렌더링 (예약된 유닛/연구 그림 + 이름 + 남은 시간)
     function renderCenterQueue(force = false) {
       const qBar = document.getElementById('center-queue-bar');
       const qTitle = document.getElementById('cqueue-title');
@@ -525,7 +524,6 @@
       }).join('');
     }
 
-    // 중앙 아래 선택 유닛 카드 렌더링 (사진/그림 + 이름 + HP + 상태)
     function renderCenterBottomSelection() {
       const box = document.getElementById('center-bottom-info');
       const header = document.getElementById('sel-header');
@@ -575,7 +573,6 @@
       if (!force && sig === lastPanelSig) return;
       lastPanelSig = sig;
 
-      // 공병 선택 + B키 또는 건물 버튼 활성화 시 건물 목록 표시
       if (workerSel && buildMenuOpen) {
         titleEl.innerText = '🛠️ 공병 [B] 건설 목록 — 클릭 후 육지에 배치 (초록: 가능 / 빨강: 불가)';
         bodyEl.innerHTML = `<div class="grid-3">` + Object.entries(BLD_BUILD_UI).map(([k, info]) => {
@@ -775,7 +772,6 @@
       } else if (e.button === 2 && selectedIds.size > 0) {
         const unitIds = Array.from(selectedIds);
 
-        // 수송기 단일 선택 시 우클릭 -> 해당 위치로 이동 후 내리기
         if (unitIds.length === 1) {
           const single = gameState.units[unitIds[0]];
           if (single && single.type === 'TRANSPORT') {
@@ -784,7 +780,6 @@
           }
         }
 
-        // 내 수송기 우클릭 -> 탑승
         for (const id in gameState.units) {
           const u = gameState.units[id];
           if (u.ownerId === myId && u.type === 'TRANSPORT' && Math.hypot(u.x - wx, u.y - wy) < 30) {
@@ -793,7 +788,6 @@
           }
         }
 
-        // 적 유닛/건물 공격
         let targetEnemy = null;
         for (const id in gameState.units) {
           const u = gameState.units[id];
@@ -810,7 +804,6 @@
           return;
         }
 
-        // 자원 채취
         const res = gameState.resources.find(r => Math.hypot(r.x - wx, r.y - wy) < 34);
         if (res) {
           socket.emit('cmdGather', { unitIds, resId: res.id });
@@ -822,11 +815,20 @@
     });
 
     canvas.addEventListener('mousemove', (e) => {
+      mouseScreen.x = e.clientX;
+      mouseScreen.y = e.clientY;
+      mouseScreen.inside = true;
       hoverWorld.x = e.clientX + cam.x;
       hoverWorld.y = e.clientY + cam.y;
       if (dragStart) {
         dragEnd = { x: hoverWorld.x, y: hoverWorld.y };
       }
+    });
+
+    canvas.addEventListener('mouseleave', () => {
+      mouseScreen.inside = false;
+      mouseScreen.x = null;
+      mouseScreen.y = null;
     });
 
     canvas.addEventListener('mouseup', (e) => {
@@ -930,7 +932,6 @@
       });
     }
 
-    // 건물 10종 + 짓는 과정(0~33%, 33~66%, 66~100%) 고퀄리티 렌더링
     function drawBuilding(b) {
       const owner = gameState.players[b.ownerId];
       const color = owner ? owner.color : '#64748b';
@@ -948,14 +949,12 @@
         ctx.strokeRect(-w / 2 - 6, -h / 2 - 6, w + 12, h + 12);
       }
 
-      // 그림자 & 기초 콘크리트 패드
       ctx.fillStyle = 'rgba(0,0,0,0.45)';
       ctx.fillRect(-w / 2 + 5, -h / 2 + 6, w, h);
       ctx.fillStyle = '#334155';
       ctx.fillRect(-w / 2, -h / 2, w, h);
 
       if (!b.built) {
-        // 1단계: 기초 말뚝 & 배선
         ctx.strokeStyle = '#facc15';
         ctx.lineWidth = 2;
         ctx.setLineDash([5, 4]);
@@ -963,20 +962,17 @@
         ctx.setLineDash([]);
 
         if (prog >= 0.33) {
-          // 2단계: 철골 프레임
           ctx.strokeStyle = '#94a3b8';
           ctx.lineWidth = 2.5;
           ctx.strokeRect(-w / 2 + 8, -h / 2 + 8, w - 16, h - 16);
         }
         if (prog >= 0.66) {
-          // 3단계: 외벽 및 반완공 지붕
           ctx.fillStyle = color;
           ctx.globalAlpha = 0.65;
           ctx.fillRect(-w / 2 + 10, -h / 2 + 10, w - 20, h - 20);
           ctx.globalAlpha = 1;
         }
       } else {
-        // 완공된 건물 고유 디자인
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(-w / 2 + 3, -h / 2 + 3, w - 6, h - 6);
         ctx.strokeStyle = color;
@@ -1046,7 +1042,6 @@
       ctx.restore();
     }
 
-    // 건물 건설 프리뷰 (초록색: 설치 가능 / 빨간색: 설치 불가)
     function drawBuildPlacementPreview() {
       if (!pendingBuildType) return;
       const spec = BLD_BUILD_UI[pendingBuildType];
@@ -1068,7 +1063,6 @@
       ctx.restore();
     }
 
-    // 15종 유닛 각기 다른 디테일 외형
     function drawUnit(u) {
       const owner = gameState.players[u.ownerId];
       const color = owner ? owner.color : '#94a3b8';
@@ -1212,11 +1206,38 @@
     }
 
     function render() {
-      const camSpeed = 22;
-      if (keys['w'] || keys['arrowup']) cam.y = Math.max(0, cam.y - camSpeed);
-      if (keys['s'] || keys['arrowdown']) cam.y = Math.min(mapH - window.innerHeight, cam.y + camSpeed);
-      if (keys['a'] || keys['arrowleft']) cam.x = Math.max(0, cam.x - camSpeed);
-      if (keys['d'] || keys['arrowright']) cam.x = Math.min(mapW - window.innerWidth, cam.x + camSpeed);
+      let dxCam = 0;
+      let dyCam = 0;
+
+      if (keys['arrowup']) dyCam -= ARROW_SCROLL_SPEED;
+      if (keys['arrowdown']) dyCam += ARROW_SCROLL_SPEED;
+      if (keys['arrowleft']) dxCam -= ARROW_SCROLL_SPEED;
+      if (keys['arrowright']) dxCam += ARROW_SCROLL_SPEED;
+
+      if (myId && mouseScreen.inside && mouseScreen.x !== null && mouseScreen.y !== null) {
+        const vw = window.innerWidth;
+        const vh = window.innerHeight;
+        if (mouseScreen.x <= EDGE_MARGIN) {
+          const factor = (EDGE_MARGIN - mouseScreen.x) / EDGE_MARGIN;
+          dxCam -= EDGE_SCROLL_SPEED * Math.max(0.35, factor);
+        } else if (mouseScreen.x >= vw - EDGE_MARGIN) {
+          const factor = (mouseScreen.x - (vw - EDGE_MARGIN)) / EDGE_MARGIN;
+          dxCam += EDGE_SCROLL_SPEED * Math.max(0.35, factor);
+        }
+
+        if (mouseScreen.y <= EDGE_MARGIN) {
+          const factor = (EDGE_MARGIN - mouseScreen.y) / EDGE_MARGIN;
+          dyCam -= EDGE_SCROLL_SPEED * Math.max(0.35, factor);
+        } else if (mouseScreen.y >= vh - EDGE_MARGIN) {
+          const factor = (mouseScreen.y - (vh - EDGE_MARGIN)) / EDGE_MARGIN;
+          dyCam += EDGE_SCROLL_SPEED * Math.max(0.35, factor);
+        }
+      }
+
+      if (dxCam !== 0 || dyCam !== 0) {
+        cam.x = Math.max(0, Math.min(mapW - window.innerWidth, cam.x + dxCam));
+        cam.y = Math.max(0, Math.min(mapH - window.innerHeight, cam.y + dyCam));
+      }
 
       ctx.save();
       ctx.translate(-cam.x, -cam.y);
