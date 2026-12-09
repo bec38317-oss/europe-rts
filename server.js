@@ -17,7 +17,6 @@ const MAX_POP_CAP = 200;
 const BASE_POP_CAP = 25;
 const DEPOT_POP_BONUS = 25;
 
-// 현실 기반 세계지도 대륙/섬 폴리곤 (클라이언트와 동일 좌표계)
 const WORLD_LANDMASSES = [
   [
     [240, 440], [520, 340], [920, 290], [1380, 360], [1560, 620],
@@ -90,49 +89,46 @@ const FACTIONS = {
   USA: { name: '미합중국', color: '#06b6d4' }
 };
 
-// 현실 기반 15종 유닛 (일꾼 제외 최소 30초 이상, reqTech로 연구소 해금 제어)
 const UNIT_SPECS = {
-  WORKER:       { kind: 'HUMAN', name: '공병',       pop: 1, costSup: 50,  costSteel: 0,   trainSec: 12.0, hp: 85,  armor: 1,  range: 48,  dmg: 9,  speed: 148, fireCd: 0.85, reloadSec: 0.45, projSpeed: 0,    splash: 0,   air: false, clip: 6,  reqTech: null },
-  RIFLE:        { kind: 'HUMAN', name: '보병',       pop: 1, costSup: 80,  costSteel: 10,  trainSec: 30.0, hp: 130, armor: 1,  range: 215, dmg: 18, speed: 126, fireCd: 0.55, reloadSec: 0.85, projSpeed: 860,  splash: 0,   air: false, clip: 14, reqTech: null },
-  MEDIC:        { kind: 'HUMAN', name: '야전의무병', pop: 1, costSup: 110, costSteel: 15,  trainSec: 32.0, hp: 115, armor: 1,  range: 165, dmg: 15, speed: 132, fireCd: 0.70, reloadSec: 0.60, projSpeed: 0,    splash: 0,   air: false, clip: 12, reqTech: null, isMedic: true },
-  GRENADIER:    { kind: 'HUMAN', name: '척탄병',     pop: 2, costSup: 120, costSteel: 25,  trainSec: 34.0, hp: 150, armor: 2,  range: 195, dmg: 34, speed: 116, fireCd: 1.15, reloadSec: 1.05, projSpeed: 490,  splash: 64,  air: false, clip: 4,  reqTech: null },
-  SNIPER:       { kind: 'HUMAN', name: '저격수',     pop: 2, costSup: 150, costSteel: 30,  trainSec: 36.0, hp: 100, armor: 1,  range: 390, dmg: 58, speed: 112, fireCd: 1.45, reloadSec: 1.25, projSpeed: 1240, splash: 0,   air: false, clip: 5,  reqTech: 'SNIPER_OPS' },
-  COMMANDO:     { kind: 'HUMAN', name: '특공대',     pop: 2, costSup: 170, costSteel: 40,  trainSec: 36.0, hp: 175, armor: 3,  range: 175, dmg: 27, speed: 160, fireCd: 0.35, reloadSec: 0.75, projSpeed: 920,  splash: 0,   air: false, clip: 24, reqTech: 'SPEC_OPS' },
-  FLAMER:       { kind: 'HUMAN', name: '화염방사병', pop: 2, costSup: 155, costSteel: 45,  trainSec: 35.0, hp: 160, armor: 2,  range: 150, dmg: 30, speed: 118, fireCd: 0.30, reloadSec: 1.10, projSpeed: 430,  splash: 40,  air: false, clip: 20, reqTech: 'INCENDIARY' },
-  MORTAR:       { kind: 'HUMAN', name: '박격포병',   pop: 2, costSup: 185, costSteel: 55,  trainSec: 38.0, hp: 120, armor: 1,  range: 440, dmg: 50, speed: 98,  fireCd: 1.80, reloadSec: 1.30, projSpeed: 440,  splash: 80,  air: false, clip: 4,  reqTech: 'ARTILLERY_DOC' },
-  MG:           { kind: 'HUMAN', name: '중기관총병', pop: 2, costSup: 165, costSteel: 50,  trainSec: 35.0, hp: 155, armor: 3,  range: 260, dmg: 22, speed: 102, fireCd: 0.25, reloadSec: 1.35, projSpeed: 960,  splash: 0,   air: false, clip: 32, reqTech: 'SPEC_OPS' },
-  ARMOURED_CAR: { kind: 'MECH',  name: '장갑차',     pop: 3, costSup: 160, costSteel: 60,  trainSec: 35.0, hp: 240, armor: 5,  range: 245, dmg: 29, speed: 154, fireCd: 0.65, reloadSec: 0.90, projSpeed: 800,  splash: 0,   air: false, clip: 16, reqTech: null },
-  AA_TRUCK:     { kind: 'MECH',  name: '자주대공포', pop: 3, costSup: 190, costSteel: 80,  trainSec: 38.0, hp: 255, armor: 6,  range: 345, dmg: 40, speed: 130, fireCd: 0.50, reloadSec: 1.00, projSpeed: 1000, splash: 30,  air: false, clip: 18, reqTech: 'AIR_DEFENSE' },
-  TANK:         { kind: 'MECH',  name: '주력전차',   pop: 4, costSup: 220, costSteel: 95,  trainSec: 42.0, hp: 440, armor: 9,  range: 260, dmg: 50, speed: 96,  fireCd: 1.25, reloadSec: 1.05, projSpeed: 700,  splash: 50,  air: false, clip: 8,  reqTech: 'MBT_ARMOR' },
-  ARTILLERY:    { kind: 'MECH',  name: '자주포',     pop: 4, costSup: 260, costSteel: 125, trainSec: 45.0, hp: 200, armor: 5,  range: 510, dmg: 76, speed: 78,  fireCd: 1.85, reloadSec: 1.45, projSpeed: 520,  splash: 95,  air: false, clip: 3,  reqTech: 'ARTILLERY_DOC' },
-  BOMBER:       { kind: 'MECH',  name: '전략폭격기', pop: 5, costSup: 300, costSteel: 150, trainSec: 48.0, hp: 280, armor: 6,  range: 310, dmg: 85, speed: 210, fireCd: 1.50, reloadSec: 1.15, projSpeed: 560,  splash: 108, air: true,  clip: 4,  reqTech: 'HEAVY_AVIATION' },
-  TRANSPORT:    { kind: 'MECH',  name: '군용수송기', pop: 3, costSup: 180, costSteel: 70,  trainSec: 36.0, hp: 320, armor: 5,  range: 0,   dmg: 0,  speed: 230, fireCd: 1.0,  reloadSec: 1.0,  projSpeed: 0,    splash: 0,   air: true,  clip: 1,  reqTech: 'HEAVY_AVIATION', isTransport: true, maxCargo: 6 }
+  WORKER:       { kind: 'HUMAN', name: '공병',       pop: 1, costSup: 50,  costSteel: 0,   trainSec: 12.0, hp: 85,  armor: 1,  radius: 12, range: 48,  dmg: 9,  speed: 148, fireCd: 0.85, reloadSec: 0.45, projSpeed: 0,    splash: 0,   air: false, clip: 6,  reqTech: null },
+  RIFLE:        { kind: 'HUMAN', name: '보병',       pop: 1, costSup: 80,  costSteel: 10,  trainSec: 30.0, hp: 130, armor: 1,  radius: 12, range: 215, dmg: 18, speed: 126, fireCd: 0.55, reloadSec: 0.85, projSpeed: 860,  splash: 0,   air: false, clip: 14, reqTech: null },
+  MEDIC:        { kind: 'HUMAN', name: '야전의무병', pop: 1, costSup: 110, costSteel: 15,  trainSec: 32.0, hp: 115, armor: 1,  radius: 12, range: 165, dmg: 15, speed: 132, fireCd: 0.70, reloadSec: 0.60, projSpeed: 0,    splash: 0,   air: false, clip: 12, reqTech: null, isMedic: true },
+  GRENADIER:    { kind: 'HUMAN', name: '척탄병',     pop: 2, costSup: 120, costSteel: 25,  trainSec: 34.0, hp: 150, armor: 2,  radius: 13, range: 195, dmg: 34, speed: 116, fireCd: 1.15, reloadSec: 1.05, projSpeed: 490,  splash: 64,  air: false, clip: 4,  reqTech: null },
+  SNIPER:       { kind: 'HUMAN', name: '저격수',     pop: 2, costSup: 150, costSteel: 30,  trainSec: 36.0, hp: 100, armor: 1,  radius: 12, range: 390, dmg: 58, speed: 112, fireCd: 1.45, reloadSec: 1.25, projSpeed: 1240, splash: 0,   air: false, clip: 5,  reqTech: 'SNIPER_OPS' },
+  COMMANDO:     { kind: 'HUMAN', name: '특공대',     pop: 2, costSup: 170, costSteel: 40,  trainSec: 36.0, hp: 175, armor: 3,  radius: 13, range: 175, dmg: 27, speed: 160, fireCd: 0.35, reloadSec: 0.75, projSpeed: 920,  splash: 0,   air: false, clip: 24, reqTech: 'SPEC_OPS' },
+  FLAMER:       { kind: 'HUMAN', name: '화염방사병', pop: 2, costSup: 155, costSteel: 45,  trainSec: 35.0, hp: 160, armor: 2,  radius: 13, range: 150, dmg: 30, speed: 118, fireCd: 0.30, reloadSec: 1.10, projSpeed: 430,  splash: 40,  air: false, clip: 20, reqTech: 'INCENDIARY' },
+  MORTAR:       { kind: 'HUMAN', name: '박격포병',   pop: 2, costSup: 185, costSteel: 55,  trainSec: 38.0, hp: 120, armor: 1,  radius: 13, range: 440, dmg: 50, speed: 98,  fireCd: 1.80, reloadSec: 1.30, projSpeed: 440,  splash: 80,  air: false, clip: 4,  reqTech: 'ARTILLERY_DOC' },
+  MG:           { kind: 'HUMAN', name: '중기관총병', pop: 2, costSup: 165, costSteel: 50,  trainSec: 35.0, hp: 155, armor: 3,  radius: 13, range: 260, dmg: 22, speed: 102, fireCd: 0.25, reloadSec: 1.35, projSpeed: 960,  splash: 0,   air: false, clip: 32, reqTech: 'SPEC_OPS' },
+  ARMOURED_CAR: { kind: 'MECH',  name: '장갑차',     pop: 3, costSup: 160, costSteel: 60,  trainSec: 35.0, hp: 240, armor: 5,  radius: 15, range: 245, dmg: 29, speed: 154, fireCd: 0.65, reloadSec: 0.90, projSpeed: 800,  splash: 0,   air: false, clip: 16, reqTech: null },
+  AA_TRUCK:     { kind: 'MECH',  name: '자주대공포', pop: 3, costSup: 190, costSteel: 80,  trainSec: 38.0, hp: 255, armor: 6,  radius: 15, range: 345, dmg: 40, speed: 130, fireCd: 0.50, reloadSec: 1.00, projSpeed: 1000, splash: 30,  air: false, clip: 18, reqTech: 'AIR_DEFENSE' },
+  TANK:         { kind: 'MECH',  name: '주력전차',   pop: 4, costSup: 220, costSteel: 95,  trainSec: 42.0, hp: 440, armor: 9,  radius: 17, range: 260, dmg: 50, speed: 96,  fireCd: 1.25, reloadSec: 1.05, projSpeed: 700,  splash: 50,  air: false, clip: 8,  reqTech: 'MBT_ARMOR' },
+  ARTILLERY:    { kind: 'MECH',  name: '자주포',     pop: 4, costSup: 260, costSteel: 125, trainSec: 45.0, hp: 200, armor: 5,  radius: 17, range: 510, dmg: 76, speed: 78,  fireCd: 1.85, reloadSec: 1.45, projSpeed: 520,  splash: 95,  air: false, clip: 3,  reqTech: 'ARTILLERY_DOC' },
+  BOMBER:       { kind: 'MECH',  name: '전략폭격기', pop: 5, costSup: 300, costSteel: 150, trainSec: 48.0, hp: 280, armor: 6,  radius: 18, range: 310, dmg: 85, speed: 210, fireCd: 1.50, reloadSec: 1.15, projSpeed: 560,  splash: 108, air: true,  clip: 4,  reqTech: 'HEAVY_AVIATION' },
+  TRANSPORT:    { kind: 'MECH',  name: '군용수송기', pop: 3, costSup: 180, costSteel: 70,  trainSec: 36.0, hp: 320, armor: 5,  radius: 18, range: 0,   dmg: 0,  speed: 230, fireCd: 1.0,  reloadSec: 1.0,  projSpeed: 0,    splash: 0,   air: true,  clip: 1,  reqTech: 'HEAVY_AVIATION', isTransport: true, maxCargo: 6 }
 };
 
-// 현실 기반 10종 건물 (건설 시간 60초 이상, reqTech로 연구소 해금 제어)
 const BLD_SPECS = {
-  HQ:           { name: '사령부',       costSup: 0,   costSteel: 0,   hp: 2000, buildSec: 0,    size: 48, reqTech: null },
-  SUPPLY_DEPOT: { name: '보급창',       costSup: 110, costSteel: 20,  hp: 680,  buildSec: 60.0, size: 34, reqTech: null },
-  FOUNDRY:      { name: '제철소',       costSup: 130, costSteel: 30,  hp: 720,  buildSec: 65.0, size: 36, reqTech: null },
-  BARRACKS:     { name: '병영',         costSup: 140, costSteel: 30,  hp: 800,  buildSec: 65.0, size: 36, reqTech: null },
-  RESEARCH:     { name: '군사연구소',   costSup: 180, costSteel: 70,  hp: 760,  buildSec: 70.0, size: 36, reqTech: null },
-  FACTORY:      { name: '군수공장',     costSup: 220, costSteel: 80,  hp: 1000, buildSec: 75.0, size: 40, reqTech: null },
-  TURRET:       { name: '대공·방어포대',costSup: 150, costSteel: 65,  hp: 840,  buildSec: 60.0, size: 30, reqTech: 'AIR_DEFENSE' },
-  RADAR:        { name: '조기경보레이더',costSup: 170, costSteel: 75, hp: 700,  buildSec: 65.0, size: 34, reqTech: 'RADAR_SYS' },
-  AIRFIELD:     { name: '비행장',       costSup: 250, costSteel: 100, hp: 900,  buildSec: 80.0, size: 40, reqTech: 'HEAVY_AVIATION' },
-  CMD_POST:     { name: '야전지휘소',   costSup: 280, costSteel: 130, hp: 1120, buildSec: 85.0, size: 42, reqTech: 'SPEC_OPS' }
+  HQ:           { name: '사령부',        costSup: 0,   costSteel: 0,   hp: 2000, buildSec: 0,    size: 48, reqTech: null },
+  SUPPLY_DEPOT: { name: '보급창',        costSup: 110, costSteel: 20,  hp: 680,  buildSec: 60.0, size: 34, reqTech: null },
+  FOUNDRY:      { name: '제철소',        costSup: 130, costSteel: 30,  hp: 720,  buildSec: 65.0, size: 36, reqTech: null },
+  BARRACKS:     { name: '병영',          costSup: 140, costSteel: 30,  hp: 800,  buildSec: 65.0, size: 36, reqTech: null },
+  RESEARCH:     { name: '군사연구소',    costSup: 180, costSteel: 70,  hp: 760,  buildSec: 70.0, size: 36, reqTech: null },
+  FACTORY:      { name: '군수공장',      costSup: 220, costSteel: 80,  hp: 1000, buildSec: 75.0, size: 40, reqTech: null },
+  TURRET:       { name: '대공·방어포대', costSup: 150, costSteel: 65,  hp: 840,  buildSec: 60.0, size: 30, reqTech: 'AIR_DEFENSE' },
+  RADAR:        { name: '조기경보레이더', costSup: 170, costSteel: 75, hp: 700,  buildSec: 65.0, size: 34, reqTech: 'RADAR_SYS' },
+  AIRFIELD:     { name: '비행장',        costSup: 250, costSteel: 100, hp: 900,  buildSec: 80.0, size: 40, reqTech: 'HEAVY_AVIATION' },
+  CMD_POST:     { name: '야전지휘소',    costSup: 280, costSteel: 130, hp: 1120, buildSec: 85.0, size: 42, reqTech: 'SPEC_OPS' }
 };
 
-// 연구소 해금 및 강화 연구 항목
 const TECH_SPECS = {
-  SNIPER_OPS:     { name: '저격병 운용 해금',     sup: 110, steel: 40,  sec: 22.0, unlocksUnit: 'SNIPER' },
-  SPEC_OPS:       { name: '특공대·야전지휘소 해금',sup: 140, steel: 65, sec: 26.0, unlocksUnit: 'COMMANDO', unlocksBld: 'CMD_POST' },
-  INCENDIARY:     { name: '화염방사병 운용 해금', sup: 120, steel: 55,  sec: 22.0, unlocksUnit: 'FLAMER' },
-  ARTILLERY_DOC:  { name: '포병 교리 해금',       sup: 150, steel: 75,  sec: 28.0, unlocksUnit: 'MORTAR' },
-  AIR_DEFENSE:    { name: '대공포·방어포대 해금', sup: 140, steel: 70,  sec: 24.0, unlocksUnit: 'AA_TRUCK', unlocksBld: 'TURRET' },
-  MBT_ARMOR:      { name: '주력전차 생산 해금',   sup: 170, steel: 90,  sec: 28.0, unlocksUnit: 'TANK' },
-  RADAR_SYS:      { name: '조기경보레이더 해금',  sup: 130, steel: 65,  sec: 24.0, unlocksBld: 'RADAR' },
-  HEAVY_AVIATION: { name: '비행장·폭격·수송 해금',sup: 180, steel: 100, sec: 30.0, unlocksBld: 'AIRFIELD' }
+  SNIPER_OPS:     { name: '저격병 운용 해금',      sup: 110, steel: 40,  sec: 22.0, unlocksUnit: 'SNIPER' },
+  SPEC_OPS:       { name: '특공대·야전지휘소 해금',sup: 140, steel: 65,  sec: 26.0, unlocksUnit: 'COMMANDO', unlocksBld: 'CMD_POST' },
+  INCENDIARY:     { name: '화염방사병 운용 해금',  sup: 120, steel: 55,  sec: 22.0, unlocksUnit: 'FLAMER' },
+  ARTILLERY_DOC:  { name: '포병 교리 해금',        sup: 150, steel: 75,  sec: 28.0, unlocksUnit: 'MORTAR' },
+  AIR_DEFENSE:    { name: '대공포·방어포대 해금',  sup: 140, steel: 70,  sec: 24.0, unlocksUnit: 'AA_TRUCK', unlocksBld: 'TURRET' },
+  MBT_ARMOR:      { name: '주력전차 생산 해금',    sup: 170, steel: 90,  sec: 28.0, unlocksUnit: 'TANK' },
+  RADAR_SYS:      { name: '조기경보레이더 해금',   sup: 130, steel: 65,  sec: 24.0, unlocksBld: 'RADAR' },
+  HEAVY_AVIATION: { name: '비행장·폭격·수송 해금', sup: 180, steel: 100, sec: 30.0, unlocksBld: 'AIRFIELD' }
 };
 
 function createRoom(id, name, maxPlayers) {
@@ -176,11 +172,12 @@ function isPlacementValid(room, x, y, size) {
   for (const bid in room.buildings) {
     const b = room.buildings[bid];
     const bSize = BLD_SPECS[b.type]?.size || 36;
-    if (Math.hypot(b.x - x, b.y - y) < size + bSize + 18) return false;
+    if (Math.hypot(b.x - x, b.y - y) < size + bSize + 20) return false;
   }
   for (const uid in room.units) {
     const u = room.units[uid];
-    if (!UNIT_SPECS[u.type]?.air && Math.hypot(u.x - x, u.y - y) < size + 16) return false;
+    const uSpec = UNIT_SPECS[u.type];
+    if (!uSpec?.air && Math.hypot(u.x - x, u.y - y) < size + (uSpec?.radius || 14) + 12) return false;
   }
   for (const r of room.resources) {
     if (r.amount > 0 && Math.hypot(r.x - x, r.y - y) < size + 24) return false;
@@ -281,7 +278,7 @@ function createUnitObj(ownerId, type, x, y) {
     x: pos.x,
     y: pos.y,
     tx: pos.x,
-    ty: pos.y + 22,
+    ty: pos.y + 24,
     angle: Math.PI / 2,
     walkPhase: Math.random() * 6,
     recoil: 0,
@@ -297,8 +294,8 @@ function createUnitObj(ownerId, type, x, y) {
     cargoKind: 'SUPPLY',
     passengers: [],
     boardTargetId: null,
-    dropDest: null, // 수송기 이동 후 하차 좌표 { x, y }
-    stance: 'NORMAL', // 'NORMAL' | 'STOP' | 'HOLD' | 'MOVE_ONLY'
+    dropDest: null,
+    stance: 'NORMAL',
     state: 'IDLE',
     targetResId: null,
     targetId: null,
@@ -342,20 +339,20 @@ function spawnPlayerBase(room, socketId, nickname, factionKey) {
   };
 
   const hq = createBuildingObj(socketId, 'HQ', bestPos.x, bestPos.y, true);
-  const depot = createBuildingObj(socketId, 'SUPPLY_DEPOT', bestPos.x, bestPos.y - 115, true);
-  const bar = createBuildingObj(socketId, 'BARRACKS', bestPos.x + 135, bestPos.y - 35, true);
-  const res = createBuildingObj(socketId, 'RESEARCH', bestPos.x - 135, bestPos.y - 35, true);
+  const depot = createBuildingObj(socketId, 'SUPPLY_DEPOT', bestPos.x, bestPos.y - 125, true);
+  const bar = createBuildingObj(socketId, 'BARRACKS', bestPos.x + 145, bestPos.y - 35, true);
+  const res = createBuildingObj(socketId, 'RESEARCH', bestPos.x - 145, bestPos.y - 35, true);
   room.buildings[hq.id] = hq;
   room.buildings[depot.id] = depot;
   room.buildings[bar.id] = bar;
   room.buildings[res.id] = res;
 
   for (let i = 0; i < 3; i++) {
-    const w = createUnitObj(socketId, 'WORKER', bestPos.x + (i - 1) * 40, bestPos.y + 84);
+    const w = createUnitObj(socketId, 'WORKER', bestPos.x + (i - 1) * 42, bestPos.y + 92);
     room.units[w.id] = w;
   }
   for (let i = 0; i < 4; i++) {
-    const r = createUnitObj(socketId, 'RIFLE', bestPos.x + (i - 1.5) * 38, bestPos.y + 126);
+    const r = createUnitObj(socketId, 'RIFLE', bestPos.x + (i - 1.5) * 40, bestPos.y + 132);
     room.units[r.id] = r;
   }
 }
@@ -453,7 +450,6 @@ io.on('connection', (socket) => {
     socket.emit('roomList', list);
   });
 
-  // 유저 직접 서버(방) 생성
   socket.on('createRoom', ({ title, maxPlayers, nickname, faction }) => {
     const cleanTitle = (title || '').trim() || `전술 방_${Date.now().toString().slice(-4)}`;
     const cap = Math.max(2, Math.min(20, Number(maxPlayers) || 10));
@@ -495,12 +491,11 @@ io.on('connection', (socket) => {
     });
   });
 
-  // 겹치지 않게 모이는 이동 (동그란 대형 대신 나선/격자 오프셋)
   socket.on('cmdMove', ({ unitIds, x, y, moveOnly = false }) => {
     const room = rooms[currentRoomId];
     if (!room || !Array.isArray(unitIds)) return;
     const cols = Math.ceil(Math.sqrt(Math.max(1, unitIds.length)));
-    const spacing = 28;
+    const spacing = 30;
 
     unitIds.forEach((uid, idx) => {
       const u = room.units[uid];
@@ -530,7 +525,6 @@ io.on('connection', (socket) => {
     });
   });
 
-  // S: 정지
   socket.on('cmdStop', ({ unitIds }) => {
     const room = rooms[currentRoomId];
     if (!room || !Array.isArray(unitIds)) return;
@@ -550,7 +544,6 @@ io.on('connection', (socket) => {
     });
   });
 
-  // H: 홀드 (제자리 고정, 추격 안 함, 사거리 내 적만 공격)
   socket.on('cmdHold', ({ unitIds }) => {
     const room = rooms[currentRoomId];
     if (!room || !Array.isArray(unitIds)) return;
@@ -569,12 +562,11 @@ io.on('connection', (socket) => {
     });
   });
 
-  // A: 공격 (좌표 이동 중 적 조우 또는 특정 유닛/건물 공격)
   socket.on('cmdAttackMove', ({ unitIds, x, y, targetId }) => {
     const room = rooms[currentRoomId];
     if (!room || !Array.isArray(unitIds)) return;
     const cols = Math.ceil(Math.sqrt(Math.max(1, unitIds.length)));
-    const spacing = 28;
+    const spacing = 30;
 
     unitIds.forEach((uid, idx) => {
       const u = room.units[uid];
@@ -608,7 +600,6 @@ io.on('connection', (socket) => {
     });
   });
 
-  // 수송기 탑승 명령
   socket.on('cmdBoardTransport', ({ unitIds, transportId }) => {
     const room = rooms[currentRoomId];
     if (!room || !Array.isArray(unitIds)) return;
@@ -627,7 +618,6 @@ io.on('connection', (socket) => {
     });
   });
 
-  // 수송기 선택 후 우클릭 -> 해당 위치로 이동한 다음 내리기
   socket.on('cmdTransportMoveAndDrop', ({ transportId, x, y }) => {
     const room = rooms[currentRoomId];
     if (!room) return;
@@ -707,11 +697,10 @@ io.on('connection', (socket) => {
       w.targetResId = null;
       w.targetId = null;
       w.tx = bld.x;
-      w.ty = bld.y + 42;
+      w.ty = bld.y + spec.size + 20;
     });
   });
 
-  // 유닛 생산 예약 (최대 5개, 연구소 해금 여부 확인)
   socket.on('queueTrain', ({ buildingId, unitType }) => {
     const room = rooms[currentRoomId];
     if (!room) return;
@@ -758,7 +747,6 @@ io.on('connection', (socket) => {
     });
   });
 
-  // 연구소 해금 연구 예약 (최대 5개)
   socket.on('queueResearch', ({ buildingId, techKey }) => {
     const room = rooms[currentRoomId];
     if (!room) return;
@@ -808,9 +796,6 @@ io.on('connection', (socket) => {
   });
 });
 
-// ==========================================
-// 서버 권위적 실시간 게임 루프 (초당 20틱)
-// ==========================================
 const TICK_RATE = 20;
 const DT = 1 / TICK_RATE;
 
@@ -819,7 +804,7 @@ setInterval(() => {
     const room = rooms[roomId];
     if (Object.keys(room.players).length === 0) continue;
 
-    // 1. 미완공 건물은 근처에 내 공병(WORKER)이 있을 때만 진행 (공병 없으면 중단)
+    // 1. 건물 건설 & 생산/연구
     for (const bid in room.buildings) {
       const b = room.buildings[bid];
       if (!b) continue;
@@ -831,7 +816,7 @@ setInterval(() => {
         for (const uid in room.units) {
           const w = room.units[uid];
           if (w && w.ownerId === b.ownerId && w.type === 'WORKER') {
-            if (Math.hypot(w.x - b.x, w.y - b.y) <= 78) {
+            if (Math.hypot(w.x - b.x, w.y - b.y) <= (bSpec?.size || 36) + 46) {
               activeBuilders++;
             }
           }
@@ -857,9 +842,10 @@ setInterval(() => {
         if (item.remainSec <= 0) {
           b.queue.shift();
           if (item.kind === 'UNIT') {
-            const ox = (Math.random() - 0.5) * 86;
-            const oy = 64 + Math.random() * 24;
-            const nu = createUnitObj(b.ownerId, item.key, b.x + ox, b.y + oy);
+            const bSize = bSpec?.size || 36;
+            const uRad = UNIT_SPECS[item.key]?.radius || 14;
+            const spawnPt = findNearestLand(b.x + (Math.random() - 0.5) * 40, b.y + bSize + uRad + 16, 220);
+            const nu = createUnitObj(b.ownerId, item.key, spawnPt.x, spawnPt.y);
             room.units[nu.id] = nu;
             spawnParticles(room, nu.x, nu.y, 12, '#4ade80', 95, 0.4, 3.5);
           } else if (item.kind === 'TECH' && owner) {
@@ -903,7 +889,7 @@ setInterval(() => {
       }
     }
 
-    // 2. 충격파 업데이트
+    // 2. 충격파
     for (let i = room.shockwaves.length - 1; i >= 0; i--) {
       const sw = room.shockwaves[i];
       sw.life -= DT;
@@ -914,7 +900,7 @@ setInterval(() => {
       sw.radius = 8 + (sw.maxRadius - 8) * (1 - sw.life / sw.maxLife);
     }
 
-    // 3. 파티클 업데이트
+    // 3. 파티클
     for (let i = room.particles.length - 1; i >= 0; i--) {
       const pt = room.particles[i];
       pt.life -= DT;
@@ -928,7 +914,7 @@ setInterval(() => {
       pt.vy *= 0.92;
     }
 
-    // 4. 투사체 업데이트
+    // 4. 투사체
     for (let i = room.projectiles.length - 1; i >= 0; i--) {
       const p = room.projectiles[i];
       p.life -= DT;
@@ -964,8 +950,10 @@ setInterval(() => {
       }
     }
 
-    // 5. 유닛 업데이트
+    // 5. 유닛 이동·전투·건물/유닛 겹침 방지
     const unitList = Object.values(room.units);
+    const bldList = Object.values(room.buildings);
+
     for (const u of unitList) {
       if (!room.units[u.id]) continue;
       const stats = getUnitStats(u);
@@ -981,7 +969,6 @@ setInterval(() => {
         }
       }
 
-      // 수송기 탑승 처리
       if (u.state === 'BOARD' && u.boardTargetId) {
         const tp = room.units[u.boardTargetId];
         if (!tp || tp.type !== 'TRANSPORT' || tp.ownerId !== u.ownerId) {
@@ -991,7 +978,7 @@ setInterval(() => {
           const d = Math.hypot(tp.x - u.x, tp.y - u.y);
           u.tx = tp.x;
           u.ty = tp.y;
-          if (d <= 40) {
+          if (d <= 44) {
             tp.passengers = tp.passengers || [];
             if (tp.passengers.length < (UNIT_SPECS.TRANSPORT.maxCargo || 6)) {
               tp.passengers.push({ ...u, state: 'IDLE', boardTargetId: null });
@@ -1005,17 +992,17 @@ setInterval(() => {
         }
       }
 
-      // 공병 건설 이동
       if (u.type === 'WORKER' && u.state === 'BUILD') {
         const bld = room.buildings[u.targetBldId];
         if (!bld || bld.built) {
           u.state = 'IDLE';
           u.targetBldId = null;
         } else {
+          const bSize = BLD_SPECS[bld.type]?.size || 36;
           const dist = Math.hypot(bld.x - u.x, bld.y - u.y);
-          if (dist > 60) {
+          if (dist > bSize + 24) {
             u.tx = bld.x;
-            u.ty = bld.y + 42;
+            u.ty = bld.y + bSize + 18;
           } else {
             u.tx = u.x;
             u.ty = u.y;
@@ -1028,7 +1015,6 @@ setInterval(() => {
         }
       }
 
-      // 공병 자원 채취
       if (u.type === 'WORKER' && (u.state === 'GATHER' || u.state === 'RETURN')) {
         const hq = Object.values(room.buildings).find(b => b.ownerId === u.ownerId && b.type === 'HQ' && b.built);
         const res = room.resources.find(r => r.id === u.targetResId);
@@ -1050,8 +1036,9 @@ setInterval(() => {
             u.state = 'RETURN';
           }
         } else if (u.state === 'RETURN' && hq) {
+          const hqSize = BLD_SPECS.HQ.size;
           const dist = Math.hypot(hq.x - u.x, hq.y - u.y);
-          if (dist > 68) {
+          if (dist > hqSize + 22) {
             u.tx = hq.x;
             u.ty = hq.y;
           } else {
@@ -1066,7 +1053,6 @@ setInterval(() => {
         }
       }
 
-      // 야전의무병 치유
       if (stats.isMedic && u.stance !== 'STOP' && u.stance !== 'MOVE_ONLY') {
         let woundedAlly = null;
         let minHealDist = stats.range + 45;
@@ -1093,7 +1079,6 @@ setInterval(() => {
         }
       }
 
-      // 전투 스탠스 처리 (STOP / MOVE_ONLY / HOLD / NORMAL)
       let target = null;
       if (u.stance !== 'STOP' && u.stance !== 'MOVE_ONLY' && u.type !== 'WORKER' && !stats.isMedic && !stats.isTransport) {
         target = room.units[u.targetId] || room.buildings[u.targetId];
@@ -1177,20 +1162,40 @@ setInterval(() => {
         }
       }
 
-      // 겹침 방지 분리력(Separation) + 목표 이동
+      // 유닛끼리 겹치지 않게 하는 분리력 + 지상 유닛-건물 충돌 회피/밀어내기
       let sepX = 0;
       let sepY = 0;
+      const myRad = stats.radius || 13;
+
       if (!stats.air) {
         for (const other of unitList) {
-          if (other.id === u.id || !room.units[other.id] || UNIT_SPECS[other.type]?.air) continue;
+          if (other.id === u.id || !room.units[other.id]) continue;
+          const oSpec = UNIT_SPECS[other.type];
+          if (oSpec?.air) continue;
           const dxo = u.x - other.x;
           const dyo = u.y - other.y;
           const d = Math.hypot(dxo, dyo);
-          const minSep = 22;
+          const minSep = myRad + (oSpec?.radius || 13) + 4;
           if (d > 0.01 && d < minSep) {
-            const push = ((minSep - d) / minSep) * 110;
+            const push = ((minSep - d) / minSep) * 135;
             sepX += (dxo / d) * push;
             sepY += (dyo / d) * push;
+          }
+        }
+
+        for (const bld of bldList) {
+          if (!room.buildings[bld.id]) continue;
+          const bSize = BLD_SPECS[bld.type]?.size || 36;
+          const dxB = u.x - bld.x;
+          const dyB = u.y - bld.y;
+          const dB = Math.hypot(dxB, dyB);
+          const minBldSep = bSize + myRad + 8;
+          if (dB < minBldSep) {
+            const nx = dB > 0.01 ? dxB / dB : 0;
+            const ny = dB > 0.01 ? dyB / dB : 1;
+            const pen = minBldSep - dB;
+            sepX += nx * pen * 14;
+            sepY += ny * pen * 14;
           }
         }
       }
@@ -1203,26 +1208,43 @@ setInterval(() => {
         if (dist > 3 && !target) u.angle = Math.atan2(dy, dx);
         const moveVx = dist > 3 ? (dx / dist) * stats.speed : 0;
         const moveVy = dist > 3 ? (dy / dist) * stats.speed : 0;
-        const nextX = u.x + (moveVx + sepX) * DT;
-        const nextY = u.y + (moveVy + sepY) * DT;
+        let nextX = u.x + (moveVx + sepX) * DT;
+        let nextY = u.y + (moveVy + sepY) * DT;
+
+        if (!stats.air) {
+          // 최종 좌표가 건물 안에 박히지 않도록 하드 클램프
+          for (const bld of bldList) {
+            if (!room.buildings[bld.id]) continue;
+            const bSize = BLD_SPECS[bld.type]?.size || 36;
+            const minBldDist = bSize + myRad + 6;
+            const bx = nextX - bld.x;
+            const by = nextY - bld.y;
+            const bd = Math.hypot(bx, by);
+            if (bd < minBldDist) {
+              const ux = bd > 0.01 ? bx / bd : 0;
+              const uy = bd > 0.01 ? by / bd : 1;
+              nextX = bld.x + ux * minBldDist;
+              nextY = bld.y + uy * minBldDist;
+            }
+          }
+        }
 
         if (stats.air || isLand(nextX, nextY)) {
           if (dist > 3) u.walkPhase += DT * (stats.speed * 0.13);
-          u.x = nextX;
-          u.y = nextY;
+          u.x = Math.max(40, Math.min(MAP_W - 40, nextX));
+          u.y = Math.max(40, Math.min(MAP_H - 40, nextY));
         } else {
           u.tx = u.x;
           u.ty = u.y;
         }
       }
 
-      // 수송기 목적지 도착 후 자동 하차
       if (u.type === 'TRANSPORT' && u.dropDest && Array.isArray(u.passengers) && u.passengers.length > 0) {
         if (Math.hypot(u.dropDest.x - u.x, u.dropDest.y - u.y) <= 22) {
           const dropPt = findNearestLand(u.dropDest.x, u.dropDest.y, 350);
           u.passengers.forEach((pUnit, idx) => {
             const ang = (idx / Math.max(1, u.passengers.length)) * Math.PI * 2;
-            const landed = findNearestLand(dropPt.x + Math.cos(ang) * 30, dropPt.y + Math.sin(ang) * 30, 180);
+            const landed = findNearestLand(dropPt.x + Math.cos(ang) * 34, dropPt.y + Math.sin(ang) * 34, 180);
             pUnit.x = landed.x;
             pUnit.y = landed.y;
             pUnit.tx = landed.x;
