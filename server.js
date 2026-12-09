@@ -104,7 +104,6 @@ const FACTIONS = {
 
 // 현실 기반 유닛 (일꾼 제외 최소 30초 이상, 해상 함선 3종 포함)
 const UNIT_SPECS = {
-  COMMANDER:    { kind: 'HERO',  name: '커맨더',     pop: 2, costSup: 250, costSteel: 120, trainSec: 45.0, hp: 620, armor: 8,  radius: 16, range: 270, dmg: 46, speed: 138, fireCd: 0.65, reloadSec: 0.90, projSpeed: 920,  splash: 28,  air: false, naval: false, clip: 18, reqTech: null },
   WORKER:       { kind: 'HUMAN', name: '공병',       pop: 1, costSup: 50,  costSteel: 0,   trainSec: 12.0, hp: 85,  armor: 1,  radius: 12, range: 48,  dmg: 9,  speed: 148, fireCd: 0.85, reloadSec: 0.45, projSpeed: 0,    splash: 0,   air: false, naval: false, clip: 6,  reqTech: null },
   RIFLE:        { kind: 'HUMAN', name: '보병',       pop: 1, costSup: 80,  costSteel: 10,  trainSec: 30.0, hp: 130, armor: 1,  radius: 12, range: 215, dmg: 18, speed: 126, fireCd: 0.55, reloadSec: 0.85, projSpeed: 860,  splash: 0,   air: false, naval: false, clip: 14, reqTech: null },
   MEDIC:        { kind: 'HUMAN', name: '야전의무병', pop: 1, costSup: 110, costSteel: 15,  trainSec: 32.0, hp: 115, armor: 1,  radius: 12, range: 165, dmg: 15, speed: 132, fireCd: 0.70, reloadSec: 0.60, projSpeed: 0,    splash: 0,   air: false, naval: false, clip: 12, reqTech: null, isMedic: true },
@@ -126,10 +125,10 @@ const UNIT_SPECS = {
   INFILTRATOR:  { kind: 'NAVAL', name: '침투선',     pop: 3, costSup: 190, costSteel: 85,  trainSec: 36.0, hp: 270, armor: 4,  radius: 16, range: 260, dmg: 38, speed: 210, fireCd: 0.48, reloadSec: 0.85, projSpeed: 940,  splash: 0,   air: false, naval: true,  clip: 16, reqTech: 'NAVAL_OPS' }
 };
 
-// 건물 (보급창 제외 전 건물 고유 기능 보유, 항구는 바다 전용)
+// 건물 (커맨더 본부 포함, 보급창 제외 전 건물 고유 기능 보유, 항구는 바다 전용)
 const BLD_SPECS = {
-  COMMANDER:    { name: '커맨더',        costSup: 250, costSteel: 120, hp: 620,  buildSec: 60.0, size: 28, reqTech: null,             placement: 'LAND' },
-  HQ:           { name: '사령부',        costSup: 160, costSteel: 40,  hp: 2000, buildSec: 70.0, size: 48, reqTech: null,             placement: 'LAND' },
+  COMMANDER:    { name: '커맨더 본부',   costSup: 220, costSteel: 90,  hp: 2400, buildSec: 70.0, size: 50, reqTech: null,             placement: 'LAND',  isBase: true },
+  HQ:           { name: '사령부',        costSup: 160, costSteel: 40,  hp: 2000, buildSec: 70.0, size: 48, reqTech: null,             placement: 'LAND',  isBase: true },
   SUPPLY_DEPOT: { name: '보급창',        costSup: 110, costSteel: 20,  hp: 680,  buildSec: 60.0, size: 34, reqTech: null,             placement: 'LAND' },
   FOUNDRY:      { name: '제철소',        costSup: 130, costSteel: 30,  hp: 720,  buildSec: 65.0, size: 36, reqTech: null,             placement: 'LAND' },
   BARRACKS:     { name: '병영',          costSup: 140, costSteel: 30,  hp: 800,  buildSec: 65.0, size: 36, reqTech: null,             placement: 'LAND' },
@@ -288,7 +287,7 @@ function spawnShockwave(room, x, y, maxRadius, color) {
 function createBuildingObj(ownerId, type, x, y, built = false) {
   const spec = BLD_SPECS[type];
   return {
-    id: nextId(type === 'HQ' ? 'hq' : 'bld'),
+    id: nextId(BLD_SPECS[type]?.isBase ? 'base' : 'bld'),
     ownerId,
     type,
     x,
@@ -345,10 +344,10 @@ function createUnitObj(ownerId, type, x, y) {
   };
 }
 
-// 처음에 커맨더(COMMANDER) 하나만 배치
+// 처음에 커맨더 본부(COMMANDER 건물) 1개 + 공병(WORKER) 4기 기본 지급
 function spawnPlayerBase(room, socketId, nickname, factionKey) {
   const faction = FACTIONS[factionKey] || FACTIONS.GER;
-  const existingUnits = Object.values(room.units);
+  const existingBlds = Object.values(room.buildings);
 
   let bestPos = findNearestLand(2750, 880);
   let bestScore = -1;
@@ -359,10 +358,10 @@ function spawnPlayerBase(room, socketId, nickname, factionKey) {
     if (!isLand(rawX, rawY)) continue;
 
     let minD = Infinity;
-    for (const eu of existingUnits) {
-      minD = Math.min(minD, Math.hypot(eu.x - rawX, eu.y - rawY));
+    for (const eb of existingBlds) {
+      minD = Math.min(minD, Math.hypot(eb.x - rawX, eb.y - rawY));
     }
-    if (existingUnits.length === 0 || minD > bestScore) {
+    if (existingBlds.length === 0 || minD > bestScore) {
       bestScore = minD;
       bestPos = { x: rawX, y: rawY };
     }
@@ -376,13 +375,20 @@ function spawnPlayerBase(room, socketId, nickname, factionKey) {
     color: faction.color,
     supplies: 750,
     steel: 350,
-    pop: 0,
+    pop: 4,
     maxPop: BASE_POP_CAP,
     unlockedTechs: {}
   };
 
-  const cmd = createUnitObj(socketId, 'COMMANDER', bestPos.x, bestPos.y);
-  room.units[cmd.id] = cmd;
+  const cmdBase = createBuildingObj(socketId, 'COMMANDER', bestPos.x, bestPos.y, true);
+  room.buildings[cmdBase.id] = cmdBase;
+
+  for (let i = 0; i < 4; i++) {
+    const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+    const wPt = findNearestLand(bestPos.x + Math.cos(ang) * 76, bestPos.y + Math.sin(ang) * 76, 180);
+    const worker = createUnitObj(socketId, 'WORKER', wPt.x, wPt.y);
+    room.units[worker.id] = worker;
+  }
 }
 
 function cleanupPlayer(room, socketId) {
@@ -1096,7 +1102,9 @@ setInterval(() => {
       }
 
       if (u.type === 'WORKER' && (u.state === 'GATHER' || u.state === 'RETURN')) {
-        const hq = Object.values(room.buildings).find(b => b.ownerId === u.ownerId && b.type === 'HQ' && b.built);
+        const baseBld = Object.values(room.buildings).find(
+          b => b.ownerId === u.ownerId && (b.type === 'HQ' || b.type === 'COMMANDER') && b.built
+        );
         const res = room.resources.find(r => r.id === u.targetResId);
 
         if (u.state === 'GATHER' && res && res.amount > 0) {
@@ -1115,12 +1123,12 @@ setInterval(() => {
             u.cargoKind = res.kind;
             u.state = 'RETURN';
           }
-        } else if (u.state === 'RETURN' && hq) {
-          const hqSize = BLD_SPECS.HQ.size;
-          const dist = Math.hypot(hq.x - u.x, hq.y - u.y);
-          if (dist > hqSize + 22) {
-            u.tx = hq.x;
-            u.ty = hq.y;
+        } else if (u.state === 'RETURN' && baseBld) {
+          const bSize = BLD_SPECS[baseBld.type]?.size || 48;
+          const dist = Math.hypot(baseBld.x - u.x, baseBld.y - u.y);
+          if (dist > bSize + 22) {
+            u.tx = baseBld.x;
+            u.ty = baseBld.y;
           } else {
             const owner = room.players[u.ownerId];
             if (owner) {
@@ -1215,7 +1223,7 @@ setInterval(() => {
 
             if (stats.projSpeed > 0) {
               const colorMap = {
-                COMMANDER: '#38bdf8', RIFLE: '#fef08a', GRENADIER: '#fb923c',
+                RIFLE: '#fef08a', GRENADIER: '#fb923c',
                 SNIPER: '#38bdf8', COMMANDO: '#f87171', FLAMER: '#ff5722',
                 MORTAR: '#facc15', MG: '#fde047', ARMOURED_CAR: '#38bdf8',
                 AA_TRUCK: '#a855f7', TANK: '#f97316', ARTILLERY: '#f43f5e',
