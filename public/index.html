@@ -134,7 +134,7 @@
   <div id="lobby">
     <div class="lobby-box">
       <h1>WORLD FRONT RTS</h1>
-      <p class="subtitle">커맨더 단독 시작 · 공병 커맨더 건설 · 항구 & 함선 3종 · 북미-남미 연결</p>
+      <p class="subtitle">커맨더 본부 + 공병 4기 시작 · 공병 커맨더 본부 건설 · 항구 & 함선 3종 · 북미-남미 연결</p>
       <div class="form-row">
         <input id="nickname" type="text" placeholder="사령관 닉네임" maxlength="12" />
         <select id="faction">
@@ -162,7 +162,7 @@
     <div id="top-bar">
       <div id="room-title" style="font-weight:bold; color:#fbbf24; font-size:13px;">세계 전장</div>
       <div style="display:flex; gap:8px;">
-        <div class="res-pill" id="pill-pop">👥 인구: 0/25</div>
+        <div class="res-pill" id="pill-pop">👥 인구: 4/25</div>
         <div class="res-pill" id="pill-sup">📦 보급품: 0</div>
         <div class="res-pill" id="pill-steel">⚙️ 강철: 0</div>
         <div class="res-pill" id="pill-sel">🎖️ 선택: 0/10기</div>
@@ -197,7 +197,7 @@
         <button type="button" class="cmd-btn" id="btn-cmd-m" onclick="activateMoveMode()">[M] 이동</button>
         <button type="button" class="cmd-btn" id="btn-cmd-b" onclick="toggleBuildMenuByHotkey()">[B] 건물</button>
       </div>
-      <div class="panel-title" id="rpanel-title">🏛️ 건물을 클릭해 생산·연구하거나, 공병을 선택하세요</div>
+      <div class="panel-title" id="rpanel-title">🏛️ 커맨더 본부·건물을 클릭해 생산·연구하거나, 공병을 선택하세요</div>
       <div id="rpanel-body"></div>
     </div>
   </div>
@@ -276,7 +276,6 @@
     ];
 
     const UNIT_UI = {
-      COMMANDER:    { name: '커맨더',     kind: '지휘', pop: 2, sec: 45.0, sup: 250, steel: 120, radius: 16, reqTech: null,             icon: '⭐' },
       WORKER:       { name: '공병',       kind: '공병', pop: 1, sec: 12.0, sup: 50,  steel: 0,   radius: 12, reqTech: null,             icon: '🔧' },
       RIFLE:        { name: '보병',       kind: '보병', pop: 1, sec: 30.0, sup: 80,  steel: 10,  radius: 12, reqTech: null,             icon: '🪖' },
       MEDIC:        { name: '야전의무병', kind: '의무', pop: 1, sec: 32.0, sup: 110, steel: 15,  radius: 12, reqTech: null,             icon: '✚' },
@@ -298,7 +297,7 @@
     };
 
     const BLD_BUILD_UI = {
-      COMMANDER:    { name: '커맨더 (지휘관)',   sup: 250, steel: 120, sec: 60.0, size: 28, reqTech: null,             placement: 'LAND',  role: '강력한 전선 지휘·교전', icon: '⭐' },
+      COMMANDER:    { name: '커맨더 본부',       sup: 220, steel: 90,  sec: 70.0, size: 50, reqTech: null,             placement: 'LAND',  role: '공병 소환·자원 반납 본부', icon: '🏰' },
       HQ:           { name: '사령부 (일꾼소환)', sup: 160, steel: 40,  sec: 70.0, size: 48, reqTech: null,             placement: 'LAND',  role: '공병 소환 및 자원 반납', icon: '🏛️' },
       SUPPLY_DEPOT: { name: '보급창 (+25인구)',  sup: 110, steel: 20,  sec: 60.0, size: 34, reqTech: null,             placement: 'LAND',  role: '최대 인구 +25', icon: '📦' },
       FOUNDRY:      { name: '제철소 (강철생산)', sup: 130, steel: 30,  sec: 65.0, size: 36, reqTech: null,             placement: 'LAND',  role: '5초마다 강철 +18 생산', icon: '🏭' },
@@ -313,7 +312,7 @@
     };
 
     const BLD_NAME_KO = {
-      COMMANDER: '커맨더', HQ: '사령부', SUPPLY_DEPOT: '보급창', FOUNDRY: '제철소',
+      COMMANDER: '커맨더 본부', HQ: '사령부', SUPPLY_DEPOT: '보급창', FOUNDRY: '제철소',
       BARRACKS: '병영', RESEARCH: '군사연구소', FACTORY: '군수공장', TURRET: '대공·방어포대',
       RADAR: '조기경보레이더', AIRFIELD: '비행장', CMD_POST: '야전지휘소', PORT: '항구'
     };
@@ -331,6 +330,7 @@
     };
 
     const BLD_PROD_MAP = {
+      COMMANDER: ['WORKER'],
       HQ: ['WORKER'],
       BARRACKS: ['RIFLE', 'MEDIC', 'GRENADIER', 'SNIPER', 'COMMANDO', 'FLAMER', 'MORTAR', 'MG'],
       FACTORY: ['ARMOURED_CAR', 'AA_TRUCK', 'TANK', 'ARTILLERY'],
@@ -678,11 +678,11 @@
 
       titleEl.innerText = workerSel
         ? '🛠️ 공병 선택됨 — [B] 또는 상단 [B] 건물 버튼을 눌러 건물을 지으세요'
-        : '🏛️ 건물을 클릭해 생산·연구하거나, 공병을 선택하세요';
+        : '🏛️ 커맨더 본부·건물을 클릭해 생산·연구하거나, 공병을 선택하세요';
       bodyEl.innerHTML = `<div style="font-size:12px; color:#94a3b8; padding:6px 0;">
-        • 시작 시 <b>커맨더</b> 1기 보유 · 공병 <b>[B]</b>로 커맨더·건물 건설<br>
+        • 시작 시 <b>커맨더 본부</b> 1개 + <b>공병 4기</b> 지급 · 공병 <b>[B]</b>로 커맨더 본부·건물 건설<br>
         • <b>A / S / H / M</b>: 공격·정지·홀드·이동 | <b>화면 끝 마우스·화살표키</b>: 시점 이동<br>
-        • <b>항구</b>(해상 전용): 수송선·전투선·침투선 생산
+        • <b>항구</b>(바다 전용): 수송선·전투선·침투선 생산
       </div>`;
     }
 
@@ -700,10 +700,10 @@
       renderCenterBottomSelection();
 
       if (!cameraCentered && myId) {
-        const myCmd = Object.values(state.units).find(u => u.ownerId === myId);
-        if (myCmd) {
-          cam.x = Math.max(0, Math.min(mapW - window.innerWidth, myCmd.x - window.innerWidth / 2));
-          cam.y = Math.max(0, Math.min(mapH - window.innerHeight, myCmd.y - window.innerHeight / 2));
+        const myBase = Object.values(state.buildings).find(b => b.ownerId === myId);
+        if (myBase) {
+          cam.x = Math.max(0, Math.min(mapW - window.innerWidth, myBase.x - window.innerWidth / 2));
+          cam.y = Math.max(0, Math.min(mapH - window.innerHeight, myBase.y - window.innerHeight / 2));
           cameraCentered = true;
         }
       }
@@ -966,9 +966,9 @@
     function drawBuilding(b) {
       const owner = gameState.players[b.ownerId];
       const color = owner ? owner.color : '#64748b';
-      const isHq = b.type === 'HQ';
-      const w = isHq ? 102 : 76;
-      const h = isHq ? 82 : 62;
+      const isBase = b.type === 'HQ' || b.type === 'COMMANDER';
+      const w = isBase ? 106 : 76;
+      const h = isBase ? 86 : 62;
       const prog = b.built ? 1 : (b.buildProgress || 0.05);
 
       ctx.save();
@@ -1010,7 +1010,13 @@
         ctx.lineWidth = 3;
         ctx.strokeRect(-w / 2, -h / 2, w, h);
 
-        if (b.type === 'PORT') {
+        if (b.type === 'COMMANDER') {
+          ctx.fillStyle = color;
+          ctx.fillRect(-26, -18, 52, 36);
+          ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3; ctx.strokeRect(-26, -18, 52, 36);
+          ctx.fillStyle = '#fef08a';
+          ctx.beginPath(); ctx.arc(0, 0, 12, 0, Math.PI * 2); ctx.fill();
+        } else if (b.type === 'PORT') {
           ctx.fillStyle = '#0284c7'; ctx.fillRect(-24, -14, 18, 28); ctx.fillRect(6, -14, 18, 28);
           ctx.fillStyle = '#fde047'; ctx.fillRect(-6, -4, 12, 8);
         } else if (b.type === 'HQ') {
@@ -1109,12 +1115,7 @@
       ctx.translate(u.x, u.y);
       ctx.rotate(u.angle || 0);
 
-      if (u.type === 'COMMANDER') {
-        ctx.fillStyle = '#0f172a'; ctx.fillRect(-15, -13, 30, 5); ctx.fillRect(-15, 8, 30, 5);
-        ctx.fillStyle = color;     ctx.fillRect(-13, -9, 26, 18);
-        ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 2; ctx.strokeRect(-13, -9, 26, 18);
-        ctx.fillStyle = '#fef08a'; ctx.fillRect(2 - kick, -3, 21, 6);
-      } else if (u.type === 'CARGO_SHIP') {
+      if (u.type === 'CARGO_SHIP') {
         ctx.fillStyle = '#334155'; ctx.beginPath(); ctx.ellipse(0, 0, 26, 11, 0, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#d97706'; ctx.fillRect(-12, -6, 10, 12); ctx.fillRect(2, -6, 10, 12);
         ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.stroke();
